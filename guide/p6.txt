@@ -1,0 +1,803 @@
+tsMetrics | where TimeGenerated &gt; ago(30m) and Namespace == 'Processor' and Name == 'UtilizationPercentage' | summarize AvgCpuPct=round(avg(Val),1), Samples=count() by Computer | order by Computer asc"
+<span class="tk">echo</span> "== [3/4] Counter SQL (dcr-arc-sql-perf) + Event/Syslog (dcr-arc-os-logs)"
+q "Perf | where TimeGenerated &gt; ago(30m) and ObjectName startswith 'SQLServer' | summarize Avg=round(avg(CounterValue),1) by Counter=strcat(ObjectName,' / ',CounterName) | order by Counter asc"
+q "union (Event | project Computer, Type='Event', Level=EventLevelName), (Syslog | project Computer, Type='Syslog', Level=SeverityLevel) | where isnotempty(Computer) | summarize Rows=count() by Computer, Type, Level | order by Computer asc"
+<span class="tk">echo</span> "== [4/4] Machine configuration: guest assignment baseline per server"
+<span class="tk">for</span> m in vm-win-01 vm-sql-01 vm-ubu-01; do
+  <span class="tk">az</span> rest <span class="tf">--method</span> get <span class="tf">--url</span> "https://management.azure.com/subscriptions/<span class="tv">$SUB</span>/resourceGroups/<span class="tv">$RG_CLOUD</span>/providers/Microsoft.HybridCompute/machines/<span class="tv">$m</span>/providers/Microsoft.GuestConfiguration/guestConfigurationAssignments?api-version=2024-04-05" \
+    <span class="tf">--query</span> "value[].[name, properties.complianceStatus, properties.lastComplianceStatusChecked]" <span class="tf">-o</span> tsv | sed "s|^|  <span class="tv">$m</span>  |"
+<span class="tk">done</span></code></pre></div></div></details><div class="shots2"><figure class="shot" id="img-p04a"><div class="shot-bar"><span class="dots"><i></i><i></i><i></i></span><span class="src">Azure portal</span><span class="ref">p04a</span><button class="zoom" type="button" aria-label="Zoom"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg><span data-l="id">Perbesar</span><span data-l="en">Zoom</span></button></div><img loading="lazy" decoding="async" width="1024" height="768" src="img/p04a-rg-cloud-resources.webp" alt="Contents of ws-arc-demo-cloud (1)"><figcaption><span data-l="id"><b>Isi ws-arc-demo-cloud (1)</b> — arck8s-onprem-01, dua DCR, workspace, DCR VM insights, dan data collection endpoint yang dibuat SQL BPA.</span><span data-l="en"><b>Contents of ws-arc-demo-cloud (1)</b> — arck8s-onprem-01, two DCRs, the workspace, the VM insights DCR and the data collection endpoint created by SQL BPA.</span></figcaption></figure><figure class="shot" id="img-p04b"><div class="shot-bar"><span class="dots"><i></i><i></i><i></i></span><span class="src">Azure portal</span><span class="ref">p04b</span><button class="zoom" type="button" aria-label="Zoom"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg><span data-l="id">Perbesar</span><span data-l="en">Zoom</span></button></div><img loading="lazy" decoding="async" width="1024" height="768" src="img/p04b-rg-cloud-resources-2.webp" alt="Contents of ws-arc-demo-cloud (2)"><figcaption><span data-l="id"><b>Isi ws-arc-demo-cloud (2)</b> — resource SQL Server instance (termasuk SSAS dan SSIS yang ikut terdeteksi), tiga Machine – Azure Arc, dan DCR <code>windowsserver-dcr-rule</code> dari Windows BPA; total 15 resource.</span><span data-l="en"><b>Contents of ws-arc-demo-cloud (2)</b> — SQL Server instance resources (including SSAS and SSIS, which were discovered too), three Machine – Azure Arc resources and the <code>windowsserver-dcr-rule</code> DCR from Windows BPA; 15 resources in total.</span></figcaption></figure></div><div class="actions"><button class="flowlink" type="button" data-goto-flow="5" style="--c:#0e7c86"><i>5</i><span data-l="id">Lihat alur 5 di arsitektur</span><span data-l="en">See flow 5 in the architecture</span></button></div><label class="done-toggle"><input type="checkbox" data-id="t13"><span data-l="id">Tandai tahap ini selesai</span><span data-l="en">Mark this stage as done</span></label><nav class="pager" aria-label="Stage navigation"><a class="pg prev" href="#t12"><span class="pg-k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-l="id">Sebelumnya</span><span data-l="en">Previous</span></span><span class="pg-t"><span data-l="id">Tahap 12</span><span data-l="en">Stage 12</span> · <span data-l="id">Baseline Ubuntu & Windows</span><span data-l="en">Ubuntu & Windows baseline</span></span></a><a class="pg next" href="#demo"><span class="pg-k"><span data-l="id">Berikutnya</span><span data-l="en">Next</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="pg-t"><span data-l="id">Run-of-show live demo</span><span data-l="en">Live demo run-of-show</span></span></a></nav></section><section class="sec" id="demo" data-part="end" data-num="D"><div class="sec-head"><div class="sec-ico"><svg viewBox="0 0 18 18" width="32" height="32" aria-hidden="true"><use href="#ic-monitor" xlink:href="#ic-monitor"/></svg></div><div class="sec-ht"><div class="kicker"><span class="k-stage"><span data-l="id">Penutup</span><span data-l="en">Wrap-up</span></span></div><h2><span data-l="id">Run-of-show live demo (terinspirasi Arc Jumpstart)</span><span data-l="en">Live demo run-of-show (inspired by Arc Jumpstart)</span></h2><div class="chips"><span class="chip time"><span data-l="id">45–60 mnt</span><span data-l="en">45–60 min</span></span><span class="chip info"><span data-l="id">untuk presenter</span><span data-l="en">for presenters</span></span></div></div></div><div class="grid2"><div class="card reveal"><h4><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-l="id">60 menit sebelum demo</span><span data-l="en">60 minutes before</span></h4><div data-l="id"><ul><li><code>az aks start -g ws-arc-demo-onprem -n aks-onprem-01</code>, tunggu cluster Arc Connected.</li><li><code>az connectedmachine list -g ws-arc-demo-cloud -o table</code> → 3 Connected.</li><li>Pastikan VM running dan load generator SQL aktif (dashboard punya data 1 jam terakhir).</li></ul></div><div data-l="en"><ul><li><code>az aks start -g ws-arc-demo-onprem -n aks-onprem-01</code>, wait for the Arc cluster to be Connected.</li><li><code>az connectedmachine list -g ws-arc-demo-cloud -o table</code> → 3 Connected.</li><li>Make sure the VMs are running and the SQL load generator is active (the dashboard has data for the last hour).</li></ul></div></div><div class="card reveal"><h4><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-l="id">15 menit sebelum demo</span><span data-l="en">15 minutes before</span></h4><div data-l="id"><ul><li>Buka tab: Azure Arc → Machines, SQL Server instance, Insights vm-ubu-01, Machine Configuration vm-ubu-01, workspace Logs.</li><li>Siapkan Cloud Shell dengan <code>source ~/arc/00-vars.sh</code>.</li><li>Panduan ini terbuka sebagai cadangan bila portal lambat (setiap langkah punya screenshot).</li></ul></div><div data-l="en"><ul><li>Open tabs: Azure Arc → Machines, the SQL Server instance, vm-ubu-01 Insights, vm-ubu-01 Machine Configuration, workspace Logs.</li><li>Prepare Cloud Shell with <code>source ~/arc/00-vars.sh</code>.</li><li>Keep this guide open as a fallback if the portal is slow (every step has a screenshot).</li></ul></div></div></div><div class="tbl "><table><thead><tr><th><span data-l="id">Menit</span><span data-l="en">Minute</span></th><th><span data-l="id">Tunjukkan</span><span data-l="en">Show</span></th><th><span data-l="id">Di mana</span><span data-l="en">Where</span></th><th><span data-l="id">Pesan kunci</span><span data-l="en">Key message</span></th><th><span data-l="id">Cadangan</span><span data-l="en">Backup</span></th></tr></thead><tbody><tr><td>0–5</td><td><span data-l="id">Cerita + arsitektur</span><span data-l="en">Story + architecture</span></td><td><span data-l="id">Diagram (tur terpandu)</span><span data-l="en">Diagram (guided tour)</span></td><td><span data-l="id">Server di “Jakarta” dikelola dari Azure, hanya outbound 443</span><span data-l="en">Servers in “Jakarta” managed from Azure, outbound 443 only</span></td><td><a href="#arch-card">diagram</a></td></tr><tr><td>5–10</td><td><span data-l="id">Inventaris + tag lokasi</span><span data-l="en">Inventory + location tags</span></td><td>Azure Arc → Machines</td><td><span data-l="id">Satu inventaris untuk Windows, Linux, SQL, Kubernetes</span><span data-l="en">One inventory for Windows, Linux, SQL and Kubernetes</span></td><td><a href="#img-p05b">p05b</a></td></tr><tr><td>10–15</td><td><span data-l="id">Cara onboarding</span><span data-l="en">How onboarding works</span></td><td><span data-l="id">Animasi urutan + output</span><span data-l="en">Sequence animation + output</span></td><td><span data-l="id">4 langkah Learn, secret berumur pendek, lalu managed identity</span><span data-l="en">4 Learn steps, a short-lived secret, then managed identity</span></td><td><a href="#img-s06">s06</a></td></tr><tr><td>15–23</td><td>Monitoring VM</td><td>Insights + Logs</td><td><span data-l="id">AMA + DCR = data terpusat, siap alert</span><span data-l="en">AMA + DCR = centralized data, ready for alerts</span></td><td><a href="#img-p12b">p12b</a> <a href="#img-s10b">s10b</a></td></tr><tr><td>23–31</td><td>SQL Server enabled by Arc</td><td>Overview, Performance Dashboard, BPA</td><td><span data-l="id">Inventaris SQL, performa, best practice</span><span data-l="en">SQL inventory, performance, best practices</span></td><td><a href="#img-p08c">p08c</a> <a href="#img-p09e">p09e</a></td></tr><tr><td>31–39</td><td>Governance</td><td>Machine Configuration</td><td><span data-l="id">Baseline bergaya CIS untuk Ubuntu dan Windows</span><span data-l="en">CIS-style baselines for Ubuntu and Windows</span></td><td><a href="#img-p13b">p13b</a></td></tr><tr><td>39–45</td><td>Windows Server Management</td><td>Azure Benefits + BPA</td><td><span data-l="id">Benefit SA/PAYG, BPA, Hotpatch WS2025</span><span data-l="en">SA/PAYG benefits, BPA, WS2025 Hotpatch</span></td><td><a href="#img-p10b">p10b</a></td></tr><tr><td>45–50</td><td>Kubernetes</td><td>Kubernetes – Azure Arc</td><td><span data-l="id">Cluster mana pun → satu control plane, siap GitOps</span><span data-l="en">Any cluster → one control plane, ready for GitOps</span></td><td><a href="#img-p07a">p07a</a></td></tr><tr><td>50–55</td><td><span data-l="id">Day-2 tanpa RDP/SSH</span><span data-l="en">Day-2 without RDP/SSH</span></td><td>Cloud Shell</td><td><span data-l="id">Run Command lewat agent Arc</span><span data-l="en">Run Command through the Arc agent</span></td><td><a href="#img-s10a">s10a</a></td></tr><tr><td>55–60</td><td><span data-l="id">Rekap WAF + Q&amp;A</span><span data-l="en">WAF recap + Q&amp;A</span></td><td><span data-l="id">Diagram (lensa WAF)</span><span data-l="en">Diagram (WAF lens)</span></td><td><span data-l="id">Apa yang beda untuk produksi</span><span data-l="en">What changes for production</span></td><td><a href="#jujur">notes</a></td></tr></tbody></table></div><div class="callout info"><div class="ci"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.1M11 12h1v5h1"/></svg></div><div><div class="ct"><span data-l="id">Alternatif sandbox: Jumpstart ArcBox for IT Pros</span><span data-l="en">Sandbox alternative: Jumpstart ArcBox for IT Pros</span></div><div data-l="id"><p>Untuk demo berulang tanpa menyiapkan VM satu per satu, ArcBox for IT Pros membangun host Hyper-V dengan VM bersarang (Windows, Ubuntu, SQL) yang langsung di-onboard ke Arc, lengkap dengan Log Analytics, workbook, dan policy. Butuh 8 vCPU DSv5, tersedia di daftar region termasuk Southeast Asia, dan client VM mati otomatis pukul 18:00 UTC (<a href="https://jumpstart.azure.com/azure_jumpstart_arcbox/ITPro" target="_blank" rel="noopener">Jumpstart: ArcBox for IT Pros</a>, <a href="https://jumpstart.azure.com/azure_jumpstart_arcbox/faq" target="_blank" rel="noopener">ArcBox FAQ</a>). Lab di panduan ini memakai pendekatan Learn (Azure VM langsung) agar setiap langkah terlihat.</p></div><div data-l="en"><p>For repeatable demos without building VMs one by one, ArcBox for IT Pros builds a Hyper-V host with nested VMs (Windows, Ubuntu, SQL) that are onboarded to Arc automatically, with Log Analytics, workbooks and policies included. It needs 8 DSv5 vCPUs, is available in a list of regions that includes Southeast Asia, and the client VM shuts down automatically at 18:00 UTC (<a href="https://jumpstart.azure.com/azure_jumpstart_arcbox/ITPro" target="_blank" rel="noopener">Jumpstart: ArcBox for IT Pros</a>, <a href="https://jumpstart.azure.com/azure_jumpstart_arcbox/faq" target="_blank" rel="noopener">ArcBox FAQ</a>). This guide uses the Learn approach (Azure VMs directly) so every step is visible.</p></div></div></div><nav class="pager" aria-label="Stage navigation"><a class="pg prev" href="#t13"><span class="pg-k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-l="id">Sebelumnya</span><span data-l="en">Previous</span></span><span class="pg-t"><span data-l="id">Tahap 13</span><span data-l="en">Stage 13</span> · <span data-l="id">Verifikasi & Day-2</span><span data-l="en">Verification & Day-2</span></span></a><a class="pg next" href="#jujur"><span class="pg-k"><span data-l="id">Berikutnya</span><span data-l="en">Next</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="pg-t"><span data-l="id">Catatan jujur</span><span data-l="en">Honest notes</span></span></a></nav></section><section class="sec" id="jujur" data-part="end" data-num="J"><div class="sec-head"><div class="sec-ico"><svg viewBox="0 0 18 18" width="32" height="32" aria-hidden="true"><use href="#ic-defender" xlink:href="#ic-defender"/></svg></div><div class="sec-ht"><div class="kicker"><span class="k-stage"><span data-l="id">Penutup</span><span data-l="en">Wrap-up</span></span></div><h2><span data-l="id">Catatan jujur dan batasan</span><span data-l="en">Honest notes and limitations</span></h2></div></div><ol class="steps"><li><span data-l="id"><b>Arc di Azure VM hanya untuk evaluasi.</b> Microsoft Learn tidak mendukungnya untuk produksi; lab ini mengikuti langkah evaluasi resmi (<a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/plan-evaluate-on-azure-virtual-machine" target="_blank" rel="noopener">Learn</a>).</span><span data-l="en"><b>Arc on Azure VMs is for evaluation only.</b> Microsoft Learn does not support it for production; this lab follows the official evaluation steps (<a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/plan-evaluate-on-azure-virtual-machine" target="_blank" rel="noopener">Learn</a>).</span></li><li><span data-l="id"><b>SQL Server di Azure VM</b> termasuk konfigurasi yang tidak didukung untuk SQL Server enabled by Azure Arc. Fitur berjalan di lab, tetapi tetap simulasi.</span><span data-l="en"><b>SQL Server on Azure VMs</b> is an unsupported configuration for SQL Server enabled by Azure Arc. The features work in the lab, but it remains a simulation.</span></li><li><span data-l="id"><b>License type SQL = Paid</b> dipilih karena image Marketplace sudah menagih lisensi SQL Enterprise; di on-prem sungguhan pilih PAYG atau Paid (dengan SA/subscription). BPA dan monitoring butuh SA atau PAYG (<a href="https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/manage-license-billing?view=sql-server-ver17" target="_blank" rel="noopener">Learn: Manage licensing and billing</a>).</span><span data-l="en"><b>SQL license type = Paid</b> was chosen because the Marketplace image already bills the SQL Enterprise license; on real on-prem servers choose PAYG or Paid (with SA/subscription). BPA and monitoring require SA or PAYG (<a href="https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/manage-license-billing?view=sql-server-ver17" target="_blank" rel="noopener">Learn: Manage licensing and billing</a>).</span></li><li><span data-l="id"><b>Attestation Windows Server</b> (Software Assurance) dilakukan hanya untuk demo.</span><span data-l="en"><b>Windows Server attestation</b> (Software Assurance) was done for the demo only.</span></li><li><span data-l="id"><b>Defender for Cloud</b> di subscription memasang MDE ke VM (dihapus sebelum onboarding sesuai Learn) dan Defender for SQL ke server Arc secara otomatis.</span><span data-l="en"><b>Defender for Cloud</b> in the subscription installed MDE on the VMs (removed before onboarding per Learn) and Defender for SQL on the Arc server automatically.</span></li><li><span data-l="id"><b>AKS dihentikan automation tenant</b> sekitar 37 menit setelah T+0; nyalakan lagi sebelum demo agar cluster Arc tersambung kembali.</span><span data-l="en"><b>AKS was stopped by tenant automation</b> about 37 minutes after T+0; start it again before a demo so the Arc cluster reconnects.</span></li><li><span data-l="id"><b>Hasil BPA belum ada.</b> SQL BPA mengikuti jadwal mingguan (run on-demand belum terkonfirmasi); Windows BPA butuh hingga sekitar 4 jam untuk hasil pertama.</span><span data-l="en"><b>No BPA results yet.</b> SQL BPA follows its weekly schedule (the on-demand run was not confirmed); Windows BPA needs up to about 4 hours for first results.</span></li><li><span data-l="id"><b>Ubuntu tidak punya BPA</b>; padanannya Azure compute security baseline (audit). <code>vm-win-01</code> belum punya guest assignment saat capture.</span><span data-l="en"><b>Ubuntu has no BPA</b>; the equivalent is the Azure compute security baseline (audit). <code>vm-win-01</code> had no guest assignment yet at capture time.</span></li><li><span data-l="id"><b>Event/Syslog</b> belum terlihat saat verifikasi (level warning ke atas, VM sepi); event uji disediakan tetapi belum dijalankan.</span><span data-l="en"><b>Event/Syslog</b> rows were not seen during verification (warning level and above, quiet VMs); test events are provided but were not run.</span></li><li><span data-l="id"><b>VM insights</b> memakai pengalaman berbasis log (Classic); Learn merekomendasikan metrik OpenTelemetry untuk deployment baru.</span><span data-l="en"><b>VM insights</b> uses the logs-based (Classic) experience; Learn recommends OpenTelemetry metrics for new deployments.</span></li><li><span data-l="id">Langkah policy di <code>07</code> gagal pada run asli (<code>ResourceIdentityRequired</code>) dan helper query di <code>09</code> punya bug filter; keduanya sudah diperbaiki di kit.</span><span data-l="en">The policy step in <code>07</code> failed in the original run (<code>ResourceIdentityRequired</code>) and the query helper in <code>09</code> had a filter bug; both are fixed in the kit.</span></li><li><span data-l="id"><b>Privasi:</b> akun, nama pengguna Cloud Shell, nama dan ID subscription, serta domain tenant dan ID identitas automation disamarkan di panduan, screenshot, diagram, dan kit.</span><span data-l="en"><b>Privacy:</b> the account, Cloud Shell user name, subscription name and ID, the tenant domain and the automation identity ID are masked in the guide, screenshots, diagrams and kit.</span></li></ol><nav class="pager" aria-label="Stage navigation"><a class="pg prev" href="#demo"><span class="pg-k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-l="id">Sebelumnya</span><span data-l="en">Previous</span></span><span class="pg-t"><span data-l="id">Run-of-show live demo</span><span data-l="en">Live demo run-of-show</span></span></a><a class="pg next" href="#cleanup"><span class="pg-k"><span data-l="id">Berikutnya</span><span data-l="en">Next</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="pg-t"><span data-l="id">Biaya & cleanup</span><span data-l="en">Cost & cleanup</span></span></a></nav></section><section class="sec" id="cleanup" data-part="end" data-num="C"><div class="sec-head"><div class="sec-ico"><svg viewBox="0 0 18 18" width="32" height="32" aria-hidden="true"><use href="#ic-cost" xlink:href="#ic-cost"/></svg></div><div class="sec-ht"><div class="kicker"><span class="k-stage"><span data-l="id">Penutup</span><span data-l="en">Wrap-up</span></span></div><h2><span data-l="id">Biaya berjalan dan cleanup</span><span data-l="en">Running cost and cleanup</span></h2></div></div><div class="tbl "><table><thead><tr><th><span data-l="id">Komponen</span><span data-l="en">Component</span></th><th><span data-l="id">Sifat biaya</span><span data-l="en">Cost behaviour</span></th><th>Tips</th></tr></thead><tbody><tr><td><span data-l="id">3 VM (termasuk SQL Enterprise dari Marketplace)</span><span data-l="en">3 VMs (including SQL Enterprise from the Marketplace)</span></td><td><span data-l="id">Per jam compute; image SQL menagih lisensi SQL per jam</span><span data-l="en">Hourly compute; the SQL image bills the SQL license per hour</span></td><td><span data-l="id">Deallocate di luar sesi, hapus setelah workshop</span><span data-l="en">Deallocate between sessions, delete after the workshop</span></td></tr><tr><td>AKS 3 × D2s_v5</td><td><span data-l="id">Per jam node (control plane Free tier)</span><span data-l="en">Hourly per node (Free tier control plane)</span></td><td><span data-l="id"><code>az aks stop</code> saat tidak dipakai</span><span data-l="en"><code>az aks stop</code> when idle</span></td></tr><tr><td><span data-l="id">NAT Gateway + 2 public IP, Bastion Basic</span><span data-l="en">NAT Gateway + 2 public IPs, Bastion Basic</span></td><td><span data-l="id">Per jam + data yang diproses</span><span data-l="en">Hourly + processed data</span></td><td><span data-l="id">Hapus bersama RG</span><span data-l="en">Deleted with the RG</span></td></tr><tr><td>Log Analytics</td><td><span data-l="id">Per GB ingestion (PerGB2018), retensi 30 hari</span><span data-l="en">Per GB ingestion (PerGB2018), 30-day retention</span></td><td><span data-l="id">DCR hanya warning ke atas</span><span data-l="en">DCR collects warning and above only</span></td></tr><tr><td><span data-l="id">Machine configuration di server Arc</span><span data-l="en">Machine configuration on Arc servers</span></td><td><span data-l="id">Berbayar untuk server yang tidak tercakup attestation/PAYG (mis. Ubuntu)</span><span data-l="en">Billed for servers not covered by attestation/PAYG (e.g. Ubuntu)</span></td><td><span data-l="id">Hapus assignment setelah demo</span><span data-l="en">Remove the assignments after the demo</span></td></tr><tr><td>SQL monitoring, Arc Run Command</td><td><span data-l="id">Gratis selama preview / gratis dipakai</span><span data-l="en">Free during preview / free to use</span></td><td>—</td></tr></tbody></table></div><div class="code"><div class="code-h"><span class="dots"><i></i><i></i><i></i></span><span class="fn">10-cleanup.sh</span><button class="copy" type="button"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/></svg><span class="c1"><span data-l="id">Salin</span><span data-l="en">Copy</span></span><span class="c2"><span data-l="id">Tersalin</span><span data-l="en">Copied</span></span></button></div><pre><code><span class="tc">#!/bin/bash</span>
+<span class="tc"># Tahap 10 - Bersihkan SEMUA resource workshop (tidak bisa dibatalkan)</span>
+<span class="tk">source</span> ~/arc/00-vars.sh
+<span class="tk">read</span> <span class="tf">-r</span> <span class="tf">-p</span> "Ketik HAPUS untuk menghapus <span class="tv">$RG_CLOUD</span> dan <span class="tv">$RG_ONPREM</span>: " jawab
+[ "<span class="tv">$jawab</span>" = "HAPUS" ] || { echo "Dibatalkan."; exit 1; }
+RGID=$(az group show <span class="tf">-n</span> <span class="tv">$RG_CLOUD</span> <span class="tf">--query</span> id <span class="tf">-o</span> tsv 2&gt;/dev/null)
+<span class="tc"># Opsional: lepas agent Arc dari cluster bila AKS masih running (ARM resource tetap ikut terhapus bersama RG)</span>
+<span class="tk">if</span> [ "$(az aks show <span class="tf">-g</span> <span class="tv">$RG_ONPREM</span> <span class="tf">-n</span> aks-onprem-01 <span class="tf">--query</span> powerState.code <span class="tf">-o</span> tsv 2&gt;/dev/null)" = "Running" ]; then
+  <span class="tk">az</span> connectedk8s delete <span class="tf">-n</span> arck8s-onprem-01 <span class="tf">-g</span> <span class="tv">$RG_CLOUD</span> <span class="tf">--yes</span> <span class="tf">-o</span> none 2&gt;/dev/null &amp;&amp; echo "  arck8s-onprem-01 dilepas"
+<span class="tk">fi</span>
+<span class="tk">for</span> os in linux windows; do az policy assignment delete <span class="tf">-n</span> ws-arc-baseline-<span class="tv">$os</span> <span class="tf">--scope</span> "<span class="tv">$RGID</span>" 2&gt;/dev/null &amp;&amp; echo "  policy ws-arc-baseline-<span class="tv">$os</span> dihapus"; done
+<span class="tk">az</span> group delete <span class="tf">-n</span> <span class="tv">$RG_CLOUD</span> <span class="tf">--yes</span> <span class="tf">--no-wait</span> &amp;&amp; echo "  <span class="tv">$RG_CLOUD</span> sedang dihapus"
+<span class="tk">az</span> group delete <span class="tf">-n</span> <span class="tv">$RG_ONPREM</span> <span class="tf">--yes</span> <span class="tf">--no-wait</span> &amp;&amp; echo "  <span class="tv">$RG_ONPREM</span> sedang dihapus"
+<span class="tk">echo</span> "Cek progres: az group list <span class="tf">--query</span> \"[?starts_with(name,'ws-arc-demo')].{rg:name,state:properties.provisioningState}\" <span class="tf">-o</span> table"</code></pre></div><div class="callout tip"><div class="ci"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.1M11 12h1v5h1"/></svg></div><div><div class="ct"><span data-l="id">Urutan aman</span><span data-l="en">Safe order</span></div><div data-l="id"><p>Script meminta konfirmasi ketik <code>HAPUS</code>, melepas agent Arc dari AKS bila cluster masih running, menghapus assignment policy, lalu menghapus kedua resource group di background. Resource Arc ikut terhapus bersama <code>ws-arc-demo-cloud</code>; VM ikut terhapus bersama <code>ws-arc-demo-onprem</code>.</p></div><div data-l="en"><p>The script asks you to type <code>HAPUS</code> to confirm, detaches the Arc agents from AKS if the cluster is still running, deletes the policy assignments, then deletes both resource groups in the background. The Arc resources go with <code>ws-arc-demo-cloud</code>; the VMs go with <code>ws-arc-demo-onprem</code>.</p></div></div></div><nav class="pager" aria-label="Stage navigation"><a class="pg prev" href="#jujur"><span class="pg-k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-l="id">Sebelumnya</span><span data-l="en">Previous</span></span><span class="pg-t"><span data-l="id">Catatan jujur</span><span data-l="en">Honest notes</span></span></a><a class="pg next" href="#sumber"><span class="pg-k"><span data-l="id">Berikutnya</span><span data-l="en">Next</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="pg-t"><span data-l="id">Sumber</span><span data-l="en">Sources</span></span></a></nav></section><section class="sec" id="sumber" data-part="end" data-num="S"><div class="sec-head"><div class="sec-ico"><span class="glyph">S</span></div><div class="sec-ht"><div class="kicker"><span class="k-stage"><span data-l="id">Penutup</span><span data-l="en">Wrap-up</span></span></div><h2><span data-l="id">Sumber</span><span data-l="en">Sources</span></h2></div></div><ul class="src-list"><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/plan-evaluate-on-azure-virtual-machine" target="_blank" rel="noopener">Evaluate Azure Arc-enabled servers on an Azure virtual machine</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/prerequisites" target="_blank" rel="noopener">Connected Machine agent prerequisites</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/network-requirements" target="_blank" rel="noopener">Connected Machine agent network requirements</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/run-command" target="_blank" rel="noopener">Run command on Azure Arc-enabled servers (preview)</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/tutorial-enable-vm-insights" target="_blank" rel="noopener">Tutorial: Monitor a hybrid machine with VM insights</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-monitor/vm/vm-enable-monitoring" target="_blank" rel="noopener">Enable VM monitoring in Azure Monitor</a></li><li><a href="https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/prerequisites?view=sql-server-ver17" target="_blank" rel="noopener">Prerequisites – SQL Server enabled by Azure Arc</a></li><li><a href="https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/manage-license-billing?view=sql-server-ver17" target="_blank" rel="noopener">Manage licensing and billing – SQL Server enabled by Azure Arc</a></li><li><a href="https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/assess?view=sql-server-ver17" target="_blank" rel="noopener">Configure best practices assessment – SQL Server enabled by Azure Arc</a></li><li><a href="https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/sql-monitoring?view=sql-server-ver17" target="_blank" rel="noopener">Monitor SQL Server enabled by Azure Arc (preview)</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/servers/windows-server-management-overview" target="_blank" rel="noopener">Windows Server Management enabled by Azure Arc</a></li><li><a href="https://learn.microsoft.com/en-us/windows-server/manage/azure-arc/best-practices-assessment-for-windows-server" target="_blank" rel="noopener">Configure Best Practices Assessment for Arc-enabled Windows servers</a></li><li><a href="https://learn.microsoft.com/en-us/azure/governance/machine-configuration/overview/01-overview-concepts" target="_blank" rel="noopener">What is Azure Machine Configuration?</a></li><li><a href="https://learn.microsoft.com/en-us/azure/governance/machine-configuration/how-to/assign-security-baselines/deploy-a-baseline-policy-assignment" target="_blank" rel="noopener">Deploy a security baseline policy assignment</a></li><li><a href="https://learn.microsoft.com/en-us/azure/azure-arc/kubernetes/quickstart-connect-cluster" target="_blank" rel="noopener">Quickstart: Connect an existing Kubernetes cluster to Azure Arc</a></li><li><a href="https://learn.microsoft.com/en-us/azure/well-architected/pillars" target="_blank" rel="noopener">Azure Well-Architected Framework pillars</a></li><li><a href="https://jumpstart.azure.com/azure_jumpstart_arcbox/ITPro" target="_blank" rel="noopener">Arc Jumpstart: ArcBox for IT Pros</a></li><li><a href="https://jumpstart.azure.com/azure_jumpstart_arcbox/faq" target="_blank" rel="noopener">Arc Jumpstart: ArcBox FAQ</a></li></ul><nav class="pager" aria-label="Stage navigation"><a class="pg prev" href="#cleanup"><span class="pg-k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-l="id">Sebelumnya</span><span data-l="en">Previous</span></span><span class="pg-t"><span data-l="id">Biaya & cleanup</span><span data-l="en">Cost & cleanup</span></span></a><span class="pg-gap"></span></nav></section><div class="foot"><div class="priv"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span data-l="id">Identitas disamarkan</span><span data-l="en">Identities masked</span></div><p data-l="id">Dibangun dari deployment nyata di subscription lab tenant Contoso. Akun, nama pengguna Cloud Shell, nama dan ID subscription, serta domain tenant dan ID identitas automation disamarkan di teks, screenshot, diagram, dan kit. Fakta produk mengacu ke Microsoft Learn per Desember 2026 — fitur preview dapat berubah.</p><p data-l="en">Built from a real deployment in a lab subscription of the Contoso tenant. The account, Cloud Shell user name, subscription name and ID, the tenant domain and the automation identity ID are masked in the text, screenshots, diagrams and kit. Product facts follow Microsoft Learn as of December 2026 — preview features may change.</p></div></div><aside class="rail" aria-label="On this stage"><div class="rail-in"><div class="rail-k"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg><span data-l="id">Di tahap ini</span><span data-l="en">On this stage</span></div><nav class="otp-list" id="rail-list"></nav><div class="rail-card" id="rail-card"></div><div class="rail-keys"><span><kbd>/</kbd> <span data-l="id">cari di panduan</span><span data-l="en">search the guide</span></span><span><kbd>[</kbd> <kbd>]</kbd> <span data-l="id">tahap sebelum / berikutnya</span><span data-l="en">previous / next stage</span></span></div></div></aside></div></main></div><nav class="bbar" id="bbar" aria-label="Guide"><a class="bb" id="bb-prev" href="#top"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span><span class="bl"><span data-l="id">Sebelumnya</span><span data-l="en">Previous</span></span></a><button class="bb" id="bb-toc" type="button" aria-expanded="false" aria-controls="sidebar"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="2.6"/></svg></span><span class="bl"><span data-l="id">Daftar isi</span><span data-l="en">Contents</span></span></button><a class="bb" id="bb-arch" href="#arch-card"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="8.5" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v2a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V9M12 13v2"/></svg></span><span class="bl"><span data-l="id">Arsitektur</span><span data-l="en">Architecture</span></span></a><a class="bb" id="bb-next" href="#ringkasan"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span class="bl"><span data-l="id">Berikutnya</span><span data-l="en">Next</span></span></a></nav><div class="otp-pop" id="otp-pop" role="dialog" aria-label="On this stage" hidden><div class="sheet-grip" aria-hidden="true"></div><div class="pop-h"><div><div class="pop-k"><span data-l="id">Di tahap ini</span><span data-l="en">On this stage</span></div><div class="pop-t" id="otp-t"></div></div><button class="pop-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><nav class="otp-list" id="otp-list"></nav><div class="pop-card" id="otp-card"></div></div><div class="search" id="search" role="dialog" aria-modal="true" aria-label="Search" hidden><div class="search-box"><div class="search-in"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.2-4.2"/></svg><input id="search-q" type="search" autocomplete="off" spellcheck="false" aria-label="Search" aria-controls="search-res"><button class="pop-x" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="search-res" id="search-res" role="listbox"></div><div class="search-foot"><span><kbd>↑</kbd><kbd>↓</kbd> <span data-l="id">pilih</span><span data-l="en">select</span></span><span><kbd>Enter</kbd> <span data-l="id">buka</span><span data-l="en">open</span></span><span><kbd>Esc</kbd> <span data-l="id">tutup</span><span data-l="en">close</span></span><span><kbd>/</kbd> <span data-l="id">atau</span><span data-l="en">or</span> <kbd>Ctrl K</kbd> <span data-l="id">buka pencarian</span><span data-l="en">open search</span></span></div></div></div><div id="lb" aria-hidden="true" role="dialog" aria-label="Screenshot viewer"><div class="lb-top"><span class="lb-count"></span><button class="x" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lb-mid"><button class="nav prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><img alt=""><button class="nav next" type="button" aria-label="Next"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div><div class="lb-cap"></div></div><button id="totop" type="button" aria-label="Back to top"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><script type="application/json" id="guide-data">{"ui": {"id": {"progress": "{d} / {n} tahap selesai", "learn": "Microsoft Learn ↗", "stageN": "Tahap {i}", "stageOf": "Tahap {i} dari {n}", "overview": "Ikhtisar", "markDone": "Tandai tahap ini selesai", "isDone": "Tahap selesai ✓", "noSub": "Tahap ini tidak punya sub-bagian — gulir untuk membaca.", "otpHero": "Gulir ke tahap mana pun untuk melihat isinya di sini.", "searchPh": "Cari tahap, langkah, screenshot, script…", "noRes": "Tidak ada hasil untuk “{q}”. Coba kata lain, misalnya DCR, BPA, atau baseline.", "jump": "Lompat ke tahap", "found": "{n} hasil", "kinds": {"sec": "Tahap", "h": "Bagian", "img": "Screenshot", "code": "Script"}, "showToc": "Tampilkan daftar isi", "hideToc": "Sembunyikan daftar isi", "olBrief": "Ringkasan tahap", "olArch": "Diagram arsitektur", "olSeq": "Urutan onboarding", "seqIntro": "Tekan <b>Putar urutan<\/b> — atau gunakan tombol langkah — untuk melihat onboarding Arc dari Cloud Shell sampai server Connected."}, "en": {"progress": "{d} / {n} stages done", "learn": "Microsoft Learn ↗", "stageN": "Stage {i}", "stageOf": "Stage {i} of {n}", "overview": "Overview", "markDone": "Mark this stage as done", "isDone": "Stage done ✓", "noSub": "This stage has no sub-sections — scroll to read it.", "otpHero": "Scroll to any stage to see its outline here.", "searchPh": "Search stages, steps, screenshots, scripts…", "noRes": "No results for “{q}”. Try another word, such as DCR, BPA or baseline.", "jump": "Jump to a stage", "found": "{n} results", "kinds": {"sec": "Stage", "h": "Section", "img": "Screenshot", "code": "Script"}, "showToc": "Show contents", "hideToc": "Hide contents", "olBrief": "Stage brief", "olArch": "Architecture diagram", "olSeq": "Onboarding sequence", "seqIntro": "Press <b>Play sequence<\/b> — or use the step buttons — to watch Arc onboarding from Cloud Shell until the servers are Connected."}}, "flows": {"1": {"color": "#0f6cbd", "learn": "https://learn.microsoft.com/en-us/azure/azure-arc/servers/network-requirements", "nodes": ["vm-win", "vm-sql", "vm-ubu", "aks", "nat", "egress", "arc-servers", "arc-k8s", "entra", "mi"], "id": {"title": "Alur 1 · Onboarding &amp; control plane", "text": "Connected Machine agent di setiap server — dan agent Arc di AKS — membuka sesi keluar HTTPS 443 melalui NAT Gateway untuk registrasi, heartbeat, menerima extension, dan Run Command. Onboarding memakai service principal berumur pendek; setelah itu setiap server memakai managed identity sendiri."}, "en": {"title": "Flow 1 · Onboarding &amp; control plane", "text": "The Connected Machine agent on each server — and the Arc agents in AKS — open outbound HTTPS 443 sessions through the NAT Gateway to register, send heartbeats, receive extensions and run commands. Onboarding used a short-lived service principal; after that every server authenticates with its own managed identity."}}, "2": {"color": "#7a3fc2", "learn": "https://learn.microsoft.com/en-us/azure/azure-arc/servers/tutorial-enable-vm-insights", "nodes": ["vm-win", "vm-sql", "vm-ubu", "nat", "egress", "dcr", "law", "insights"], "id": {"title": "Alur 2 · Telemetri monitoring", "text": "Azure Monitor Agent membaca tiga data collection rule lalu mengirim metrik VM insights, performance counter, Windows event, dan Syslog ke workspace <code>law-arc-demo-sea<\/code>, tempat VM insights dan query KQL memakainya."}, "en": {"title": "Flow 2 · Monitoring telemetry", "text": "Azure Monitor Agent reads the three data collection rules and ships VM insights metrics, performance counters, Windows events and Syslog to the <code>law-arc-demo-sea<\/code> workspace, where VM insights and KQL queries use them."}}, "3": {"color": "#c25e00", "learn": "https://learn.microsoft.com/en-us/sql/sql-server/azure-arc/sql-monitoring?view=sql-server-ver17", "nodes": ["vm-sql", "nat", "egress", "arc-sql", "insights"], "id": {"title": "Alur 3 · SQL Server enabled by Azure Arc", "text": "Azure extension for SQL Server menginventarisasi instance dan mengirim data performa berbasis DMV ke endpoint regional <code>*.southeastasia.arcdataservices.com<\/code>, yang menghidupkan resource SQL Server – Azure Arc dan Performance Dashboard-nya."}, "en": {"title": "Flow 3 · SQL Server enabled by Azure Arc", "text": "The Azure extension for SQL Server inventories the instance and streams DMV-based performance data to the regional endpoint <code>*.southeastasia.arcdataservices.com<\/code>, which powers the SQL Server – Azure Arc resource and its Performance Dashboard."}}, "4": {"color": "#0f8a4a", "learn": "https://learn.microsoft.com/en-us/azure/governance/machine-configuration/overview/01-overview-concepts", "nodes": ["vm-win", "vm-sql", "vm-ubu", "nat", "egress", "policy", "sqlbpa", "winbpa", "law"], "id": {"title": "Alur 4 · Governance &amp; assessment", "text": "Agent machine configuration yang tertanam di Connected Machine agent mengaudit setiap OS terhadap Azure compute security baseline dan melaporkan compliance ke Azure Policy. SQL dan Windows best practices assessment berjalan lokal; hasilnya masuk ke workspace Log Analytics yang sama."}, "en": {"title": "Flow 4 · Governance &amp; assessment", "text": "The machine configuration agent built into the Connected Machine agent audits each OS against the Azure compute security baseline and reports compliance to Azure Policy. SQL and Windows best-practices assessments run locally and their results land in the same Log Analytics workspace."}}, "5": {"color": "#0e7c86", "learn": "https://learn.microsoft.com/en-us/azure/azure-arc/servers/run-command", "nodes": ["operator", "arc-servers", "egress", "nat", "vm-win", "vm-sql", "vm-ubu"], "id": {"title": "Alur 5 · Operasi Day-2 dengan Run Command", "text": "Operator memanggil Azure Resource Manager dari Cloud Shell; Azure menyerahkan script ke Connected Machine agent melalui koneksi keluar yang sudah ada. Tidak perlu port inbound, VPN, atau sesi RDP/SSH."}, "en": {"title": "Flow 5 · Day-2 operations with Run Command", "text": "The operator calls Azure Resource Manager from Cloud Shell; Azure hands the script to the Connected Machine agent over its existing outbound connection. No inbound port, VPN or RDP/SSH session is needed."}}, "6": {"color": "#5b6b82", "learn": null, "nodes": ["operator", "bastion", "nsg", "vm-win", "vm-sql", "vm-ubu"], "id": {"title": "Alur 6 · Akses admin manusia via Bastion", "text": "Bila benar-benar perlu desktop atau shell, admin masuk lewat Azure Bastion dari portal. NSG di <code>snet-servers<\/code> hanya mengizinkan RDP/SSH dari <code>AzureBastionSubnet<\/code>, sehingga tidak ada port manajemen yang terbuka ke internet."}, "en": {"title": "Flow 6 · Human admin access via Bastion", "text": "When someone really needs a desktop or shell, they go through Azure Bastion from the portal. The NSG on <code>snet-servers<\/code> only allows RDP/SSH from <code>AzureBastionSubnet<\/code>, so no management port is exposed to the internet."}}}, "waf": {"rel": {"color": "#1e3a8a", "short": "R", "nodes": ["vm-win", "vm-sql", "vm-ubu", "dcr", "law", "aks", "nat", "arc-servers"], "id": {"title": "Reliability", "text": "Agent memakai automatic upgrade, semua telemetri masuk satu workspace lewat DCR terpusat, dan AKS berjalan dengan tiga node. Untuk produksi: alert saat heartbeat hilang dan buat egress highly available — NAT Gateway tunggal adalah single point of failure di lab ini."}, "en": {"title": "Reliability", "text": "Agents auto-upgrade, all telemetry lands in one workspace through central DCRs, and AKS runs three nodes. For production, alert on missing heartbeats and make egress highly available — the single NAT Gateway is this lab’s single point of failure."}}, "sec": {"color": "#9f1239", "short": "S", "nodes": ["bastion", "nsg", "nat", "egress", "entra", "mi", "policy", "vm-win", "vm-sql", "vm-ubu"], "id": {"title": "Security", "text": "Tanpa public IP, admin hanya via Bastion, NSG dibatasi ke subnet Bastion, secret onboarding 2 hari yang kemudian dihapus, managed identity di setiap server, VM Trusted Launch, dan baseline keamanan yang diaudit. Produksi: Private Link scope atau Azure Arc gateway."}, "en": {"title": "Security", "text": "No public IPs, admin only through Bastion, an NSG limited to the Bastion subnet, a two-day onboarding secret that is then deleted, managed identities on every server, Trusted Launch VMs and an audited security baseline. Production: Private Link scope or Azure Arc gateway."}}, "cost": {"color": "#166534", "short": "C", "nodes": ["aks", "bastion", "dcr", "law", "arc-sql"], "id": {"title": "Cost Optimization", "text": "AKS Free tier, Bastion Basic, pengumpulan event hanya level warning ke atas, retensi 30 hari, dan license type SQL Paid agar tidak tertagih ganda. Hapus kedua resource group setelah sesi."}, "en": {"title": "Cost Optimization", "text": "AKS Free tier, Bastion Basic, warning-and-above event collection, 30-day retention and SQL license type Paid to avoid double billing. Delete both resource groups after the session."}}, "ops": {"color": "#5b21b6", "short": "O", "nodes": ["operator", "policy", "law", "arc-servers", "dcr"], "id": {"title": "Operational Excellence", "text": "Setiap tahap adalah script, tag konsisten, Azure Policy menjadi guardrail, satu workspace menampung semua sinyal, dan Run Command menggantikan RDP/SSH untuk tugas rutin."}, "en": {"title": "Operational Excellence", "text": "Every stage is a script, tags are consistent, Azure Policy is the guardrail, one workspace holds every signal and Run Command replaces RDP/SSH for routine tasks."}}, "perf": {"color": "#9a3412", "short": "P", "nodes": ["insights", "sqlbpa", "winbpa", "dcr", "arc-sql", "law"], "id": {"title": "Performance Efficiency", "text": "VM insights, SQL Performance Dashboard, counter performa SQL, dan kedua BPA memberi data untuk right-sizing server dan tuning SQL Server."}, "en": {"title": "Performance Efficiency", "text": "VM insights, the SQL Performance Dashboard, SQL performance counters and both BPAs give the data to right-size servers and tune SQL Server."}}}, "all": {"id": {"title": "Semua alur data", "text": "Enam alur bergerak bersamaan: titik bergerak menunjukkan arah data. Pilih nomor alur untuk menyorotnya, klik pilar di pita WAF, atau tekan <b>Tur terpandu<\/b>."}, "en": {"title": "All data flows", "text": "Six flows move at once: the moving dots show the direction of data. Pick a flow number to highlight it, click a pillar in the WAF band, or press <b>Guided tour<\/b>."}}, "seq": [{"id": "Tahap 4: <code>az ad sp create-for-rbac<\/code> dengan role <i>Azure Connected Machine Onboarding<\/i> di scope RG; secret di-reset agar kedaluwarsa dalam 2 hari.", "en": "Stage 4: <code>az ad sp create-for-rbac<\/code> with the <i>Azure Connected Machine Onboarding<\/i> role at RG scope; the secret is reset to expire in 2 days."}, {"id": "Langkah Learn 1: Connected Machine agent tidak bisa mengelola extension yang dipasang Azure VM agent, jadi extension Defender (MDE) dihapus dulu.", "en": "Learn step 1: the Connected Machine agent cannot manage extensions installed by the Azure VM agent, so the Defender (MDE) extensions are removed first."}, {"id": "Script dikirim lewat Azure VM Run Command — aksi terakhir yang masih membutuhkan Azure guest agent.", "en": "The script is pushed with Azure VM Run Command — the last action that still needs the Azure guest agent."}, {"id": "Eksekusi ditunda 120 detik (scheduled task SYSTEM di Windows, <code>systemd-run<\/code> di Ubuntu) agar Run Command selesai sebelum guest agent dimatikan.", "en": "Execution is deferred 120 seconds (SYSTEM scheduled task on Windows, <code>systemd-run<\/code> on Ubuntu) so Run Command returns before the guest agent stops."}, {"id": "<code>MSFT_ARC_TEST=true<\/code> melewati pemeriksaan Azure VM; <code>WindowsAzureGuestAgent<\/code> / <code>walinuxagent<\/code> dihentikan dan dinonaktifkan.", "en": "<code>MSFT_ARC_TEST=true<\/code> overrides the Azure VM check; <code>WindowsAzureGuestAgent<\/code> / <code>walinuxagent<\/code> is stopped and disabled."}, {"id": "Firewall rule (Windows) atau UFW (Ubuntu) memblok 169.254.169.254 dan 169.254.169.253 sehingga hanya IMDS milik Arc yang menjawab.", "en": "A firewall rule (Windows) or UFW (Ubuntu) blocks 169.254.169.254 and 169.254.169.253 so only the Arc IMDS endpoint answers."}, {"id": "Script install resmi dari <code>gbl.his.arc.azure.com<\/code> memasang Connected Machine agent.", "en": "The official install script from <code>gbl.his.arc.azure.com<\/code> installs the Connected Machine agent."}, {"id": "<code>azcmagent connect<\/code> mendaftarkan mesin ke <code>ws-arc-demo-cloud<\/code> (Southeast Asia) dengan tag lokasi; <code>vm-sql-01<\/code> juga mendapat <code>ArcSQLServerExtensionDeployment=Paid<\/code>.", "en": "<code>azcmagent connect<\/code> registers the machine in <code>ws-arc-demo-cloud<\/code> (Southeast Asia) with location tags; <code>vm-sql-01<\/code> also gets <code>ArcSQLServerExtensionDeployment=Paid<\/code>."}, {"id": "Arc menerbitkan system-assigned managed identity untuk mesin; script onboarding menghapus dirinya karena berisi secret.", "en": "Arc issues the machine its system-assigned managed identity; the onboarding script deletes itself because it contained the secret."}, {"id": "Tahap 7 menghapus service principal; server tetap terautentikasi dengan managed identity masing-masing.", "en": "Stage 7 deletes the service principal; the servers keep authenticating with their own managed identities."}]}</script><script>(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var root = document.documentElement, body = document.body;
+  var REDUCE = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var store = {
+    get: function (k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
+  };
+  var DATA = JSON.parse($('#guide-data').textContent);
+  var UI = DATA.ui;
+  var lang = root.classList.contains('en') ? 'en' : 'id';
+  function t(k) { return (UI[lang] && UI[lang][k]) || UI.id[k] || k; }
+  function fmt(s, o) { return String(s).replace(/\{(\w+)\}/g, function (m, k) { return o && o[k] != null ? o[k] : m; }); }
+  function bi(k, o) { return '<span data-l="id">' + fmt(UI.id[k], o) + '</span><span data-l="en">' + fmt(UI.en[k], o) + '</span>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var tmp = document.createElement('div');
+  function plain(h, l) {
+    tmp.innerHTML = h;
+    $$('[data-l]', tmp).forEach(function (n) { if (n.getAttribute('data-l') !== (l || lang) && n.parentNode) n.parentNode.removeChild(n); });
+    return tmp.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function focusEl(el) { if (el && el.focus) { try { el.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
+
+  /* ---------------- language ---------------- */
+  function setLang(l, persist) {
+    lang = l === 'en' ? 'en' : 'id';
+    root.classList.toggle('en', lang === 'en');
+    root.setAttribute('lang', lang);
+    var ttl = root.getAttribute('data-title-' + lang);
+    if (ttl) document.title = ttl;
+    $$('.seg [data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    if (persist) store.set('ws-arc-lang', lang);
+    paintProgress(); refreshNarr(); refreshLbCap(); refreshSeqCap(); navLang();
+  }
+  $$('.seg [data-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.getAttribute('data-lang'), true); });
+  });
+
+  /* ---------------- progress ---------------- */
+  var PKEY = 'ws-arc-l400-progress-v2', st = {};
+  try { st = JSON.parse(store.get(PKEY) || '{}') || {}; } catch (e) { st = {}; }
+  var boxes = $$('.done-toggle input'), boxById = {};
+  boxes.forEach(function (b) { boxById[b.getAttribute('data-id')] = b; });
+  function paintProgress() {
+    var d = 0;
+    boxes.forEach(function (b) {
+      var id = b.getAttribute('data-id'), on = !!st[id];
+      b.checked = on; if (on) d++;
+      var lab = b.closest('.done-toggle'); if (lab) lab.classList.toggle('is-done', on);
+      $$('.toc a[href="#' + id + '"], .stage-link[href="#' + id + '"]').forEach(function (a) { a.classList.toggle('done', on); });
+    });
+    var n = boxes.length, pct = n ? Math.round(100 * d / n) : 0;
+    var txt = t('progress').replace('{d}', d).replace('{n}', n);
+    var bar = $('.progress .bar i'); if (bar) bar.style.width = pct + '%';
+    var tx = $('.progress .txt'); if (tx) tx.textContent = txt;
+    var rf = $('#ring .rf'); if (rf) rf.style.strokeDasharray = pct + ' 100';
+    var rt = $('#ring .ring-t'); if (rt) rt.textContent = d + '/' + n;
+    var ring = $('#ring'); if (ring) { ring.setAttribute('aria-label', txt); ring.setAttribute('title', txt); }
+    $$('.grp').forEach(function (g) {
+      var ids = $$('a[data-sid]', g).map(function (a) { return a.getAttribute('data-sid'); }).filter(function (id) { return boxById[id]; });
+      var dd = ids.filter(function (id) { return st[id]; }).length, c = $('[data-grpc]', g);
+      if (c) c.textContent = ids.length ? dd + '/' + ids.length : '';
+      g.classList.toggle('all-done', ids.length > 0 && dd === ids.length);
+    });
+    refreshCards();
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () { st[b.getAttribute('data-id')] = b.checked; store.set(PKEY, JSON.stringify(st)); paintProgress(); });
+  });
+  function resetProgress() { st = {}; store.set(PKEY, '{}'); paintProgress(); }
+  ['#reset', '#sb-reset'].forEach(function (s) { var b = $(s); if (b) b.addEventListener('click', resetProgress); });
+  ['#printbtn', '#sb-print'].forEach(function (s) { var b = $(s); if (b) b.addEventListener('click', function () { closePanels(false); window.print(); }); });
+
+  /* ---------------- copy ---------------- */
+  function fallbackCopy(txt) {
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+  $$('.copy').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.closest('.code').querySelector('pre');
+      var txt = pre.innerText;
+      var ok = function () { btn.classList.add('ok'); setTimeout(function () { btn.classList.remove('ok'); }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(txt).then(ok, function () { fallbackCopy(txt); ok(); });
+      } else { fallbackCopy(txt); ok(); }
+    });
+  });
+
+  /* ---------------- lightbox ---------------- */
+  var figs = $$('figure.shot'), lb = $('#lb'), lbImg = $('#lb img'), lbCap = $('#lb .lb-cap'), lbCount = $('#lb .lb-count'), cur = -1, lastFocus = null;
+  function refreshLbCap() {
+    if (cur < 0 || !lbCap) return;
+    var cap = figs[cur].querySelector('figcaption');
+    var part = cap.querySelector('[data-l="' + lang + '"]');
+    lbCap.innerHTML = part ? part.innerHTML : cap.innerHTML;
+    lbCount.textContent = (cur + 1) + ' / ' + figs.length;
+  }
+  function openLb(i) {
+    if (!figs.length) return;
+    cur = (i + figs.length) % figs.length;
+    var img = figs[cur].querySelector('img');
+    lbImg.src = img.src; lbImg.alt = img.alt;
+    refreshLbCap();
+    if (!lb.classList.contains('on')) { lastFocus = document.activeElement; }
+    lb.classList.add('on'); lb.setAttribute('aria-hidden', 'false'); document.body.classList.add('lb-open');
+    $('#lb .x').focus();
+  }
+  function closeLb() {
+    lb.classList.remove('on'); lb.setAttribute('aria-hidden', 'true'); document.body.classList.remove('lb-open'); cur = -1;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  figs.forEach(function (f, i) {
+    f.querySelector('img').addEventListener('click', function () { openLb(i); });
+    var z = f.querySelector('.zoom'); if (z) z.addEventListener('click', function () { openLb(i); });
+  });
+  if (lb) {
+    $('#lb .x').addEventListener('click', closeLb);
+    $('#lb .prev').addEventListener('click', function (e) { e.stopPropagation(); openLb(cur - 1); });
+    $('#lb .next').addEventListener('click', function (e) { e.stopPropagation(); openLb(cur + 1); });
+    lb.addEventListener('click', function (e) { if (e.target === lb || e.target.classList.contains('lb-mid')) closeLb(); });
+    document.addEventListener('keydown', function (e) {
+      if (!lb.classList.contains('on')) return;
+      if (e.key === 'Escape') closeLb();
+      else if (e.key === 'ArrowRight') openLb(cur + 1);
+      else if (e.key === 'ArrowLeft') openLb(cur - 1);
+    });
+  }
+
+  /* ---------------- navigation ---------------- */
+  var mq = function (q) { return window.matchMedia(q); };
+  var mqWide = mq('(min-width: 1200px)'), mqCompact = mq('(max-width: 839.98px)'), mqRail = mq('(min-width: 1360px)');
+  var secs = $$('section.sec');
+  var tocBox = $('.toc'), sidebar = $('#sidebar');
+  var tocLinks = $$('.toc a[data-sid]'), linkOf = {};
+  tocLinks.forEach(function (a) { linkOf[a.getAttribute('data-sid')] = a; });
+  var menuBtn = $('#menu'), bbToc = $('#bb-toc'), ctxBtn = $('#ctx-btn'), otpBtn = $('#otp-btn'), otpPop = $('#otp-pop');
+  var sBox = $('#search'), sQ = $('#search-q'), sRes = $('#search-res');
+  var archCard = $('#arch-card'), fullBtn = $('#arch-full'), archFull = false;
+  var activeIdx = -2, activeH = null, lastTrigger = null, OFF = 102, hashReady = false;
+  var STAGES = secs.filter(function (s) { return /^\d+$/.test(s.getAttribute('data-num') || ''); }).length;
+  var CLOCK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  secs.forEach(function (s) {
+    s.setAttribute('tabindex', '-1');
+    $$('h3', s).forEach(function (h, k) { if (!h.id) h.id = s.id + '-h' + (k + 1); });
+    $$('.code', s).forEach(function (c, k) { if (!c.id) c.id = s.id + '-code' + (k + 1); });
+  });
+  function numOf(i) { return secs[i] ? secs[i].getAttribute('data-num') : ''; }
+  function isStage(i) { return /^\d+$/.test(numOf(i) || ''); }
+  function labelOf(i) { var a = secs[i] && linkOf[secs[i].id]; return a ? $('.tlb', a).innerHTML : ''; }
+  function fullLabel(i) {
+    if (i < 0 || !secs[i]) return bi('overview');
+    return (isStage(i) ? bi('stageN', { i: numOf(i) }) + ' · ' : '') + labelOf(i);
+  }
+  function grpOf(i) { var p = secs[i] && secs[i].getAttribute('data-part'); return p ? $('.grp[data-part="' + p + '"]') : null; }
+  function measure() {
+    var tb = $('#topbar'), cb = $('#crumbbar');
+    OFF = (tb ? tb.getBoundingClientRect().height : 56) + (cb && getComputedStyle(cb).display !== 'none' ? cb.getBoundingClientRect().height : 0);
+  }
+  function computeActive() {
+    var th = OFF + Math.min(170, window.innerHeight * 0.24), idx = -1;
+    for (var i = 0; i < secs.length; i++) { if (secs[i].getBoundingClientRect().top <= th) idx = i; else break; }
+    if (idx >= 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) idx = secs.length - 1;
+    return idx;
+  }
+  function setNav(a, i) {
+    if (!a) return;
+    if (i < 0 || i >= secs.length) { a.setAttribute('aria-disabled', 'true'); a.setAttribute('tabindex', '-1'); a.removeAttribute('title'); return; }
+    a.removeAttribute('aria-disabled'); a.removeAttribute('tabindex');
+    a.setAttribute('href', '#' + secs[i].id);
+    a.setAttribute('title', plain(fullLabel(i)));
+  }
+  function revealActiveLink(center) {
+    if (!tocBox || activeIdx < 0) return;
+    if (!(mqWide.matches || body.classList.contains('nav-open'))) return;
+    var a = linkOf[secs[activeIdx].id]; if (!a) return;
+    var r = a.getBoundingClientRect(), b = tocBox.getBoundingClientRect();
+    if (!b.height) return;
+    if (center || r.top < b.top + 6 || r.bottom > b.bottom - 6) tocBox.scrollTop += (r.top - b.top) - (b.height - r.height) / 2;
+  }
+  function cardHTML(i) {
+    var s = secs[i]; if (!s) return '';
+    var h = '';
+    if (isStage(i)) {
+      var n = +numOf(i);
+      h += '<div class="rc-k">' + bi('stageOf', { i: n, n: STAGES }) + '</div><div class="rc-bar"><i style="width:' + Math.round(100 * n / STAGES) + '%"></i></div>';
+    }
+    var tm = $('.brief .b:nth-child(4) .v', s);
+    if (tm) h += '<div class="rc-row">' + CLOCK + '<span>' + tm.innerHTML + '</span></div>';
+    var box = $('.done-toggle input', s);
+    if (box) {
+      var on = !!st[box.getAttribute('data-id')];
+      h += '<button type="button" class="rc-done' + (on ? ' is-done' : '') + '" data-done-proxy="' + box.getAttribute('data-id') + '" aria-pressed="' + on + '">' + bi(on ? 'isDone' : 'markDone') + '</button>';
+    }
+    var act = $('.actions', s); if (act) h += '<div class="rc-flows">' + act.innerHTML + '</div>';
+    return h;
+  }
+  function refreshCards() {
+    var rc = $('#rail-card'); if (rc) rc.innerHTML = cardHTML(activeIdx);
+    var oc = $('#otp-card'); if (oc && otpPop && !otpPop.hidden) oc.innerHTML = cardHTML(activeIdx);
+  }
+  var OK_ICON = {
+    h: '<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
+    img: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>',
+    code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
+    why: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+    waf: '<path d="M3 21h18M5 21V11M9.5 21V11M14.5 21V11M19 21V11M2 10l10-6 10 6z"/>',
+    honest: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.2v.1"/>',
+    tip: '<circle cx="12" cy="12" r="9"/><path d="M12 8v.1M11 12h1v5h1"/>',
+    more: '<path d="M9 6l6 6-6 6"/>',
+    brief: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    arch: '<rect x="3" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="8.5" y="15" width="7" height="6" rx="1.5"/><path d="M6.5 9v2a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2V9M12 13v2"/>',
+    seq: '<path d="M5 12h14M8 9l-3 3 3 3M16 9l3 3-3 3"/>',
+    tbl: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'
+  };
+  OK_ICON.info = OK_ICON.tip;
+  function okIcon(k) { return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (OK_ICON[k] || OK_ICON.h) + '</svg>'; }
+  var OSEL = 'h3, figure.shot, .code, .callout, details.more, .brief, .arch-card, .seq-card';
+  function outline(s) {
+    if (s._ol) return s._ol;
+    var all = $$(OSEL, s), items = [], k = 0;
+    all.forEach(function (el) {
+      var up = el.parentElement && el.parentElement.closest(OSEL);
+      if (up && s.contains(up)) return;
+      if (!el.id) el.id = s.id + '-o' + (++k);
+      var kind = 'h', html = '';
+      if (el.matches('h3')) { html = el.innerHTML; }
+      else if (el.matches('figure.shot')) {
+        kind = 'img';
+        var cap = $('figcaption', el), bI = cap && (cap.querySelector('[data-l="id"] b') || cap.querySelector('b')), bE = cap && (cap.querySelector('[data-l="en"] b') || bI);
+        html = bI ? (bI === bE ? esc(bI.textContent) : '<span data-l="id">' + esc(bI.textContent) + '</span><span data-l="en">' + esc(bE.textContent) + '</span>') : esc(el.id);
+      } else if (el.matches('.code')) { kind = 'code'; var fn = $('.fn', el); html = fn ? fn.innerHTML : 'Script'; }
+      else if (el.matches('.callout')) {
+        kind = ['why', 'waf', 'honest', 'tip', 'info'].filter(function (c) { return el.classList.contains(c); })[0] || 'tip';
+        var ct = $('.ct', el); html = ct ? ct.innerHTML : '';
+      } else if (el.matches('details.more')) { kind = 'more'; var su = $('summary', el); html = su ? su.innerHTML : ''; }
+      else if (el.matches('.brief')) { kind = 'brief'; html = bi('olBrief'); }
+      else if (el.matches('.arch-card')) { kind = 'arch'; html = bi('olArch'); }
+      else if (el.matches('.seq-card')) { kind = 'seq'; html = bi('olSeq'); }
+      if ((kind === 'arch' || kind === 'seq') && items.length && items[items.length - 1].kind === 'h') return;
+      items.push({ id: el.id, kind: kind, el: el, html: html });
+    });
+    s._ol = items;
+    return items;
+  }
+  function fillOtp(list, card) {
+    if (list) {
+      var s = secs[activeIdx], items = s ? outline(s) : [];
+      if (!s) list.innerHTML = '<p class="empty">' + bi('otpHero') + '</p>';
+      else if (!items.length) list.innerHTML = '<p class="empty">' + bi('noSub') + '</p>';
+      else list.innerHTML = items.map(function (o) { return '<a href="#' + o.id + '" data-h="' + o.id + '" class="o-' + o.kind + '">' + okIcon(o.kind) + '<span>' + o.html + '</span></a>'; }).join('');
+    }
+    if (card) card.innerHTML = cardHTML(activeIdx);
+    activeH = undefined; updateH();
+  }
+  function updateH() {
+    var s = secs[activeIdx], id = null;
+    if (s) { var th = OFF + 110; outline(s).forEach(function (o) { if (o.el.getBoundingClientRect().top <= th) id = o.id; }); }
+    if (id === activeH) return;
+    activeH = id;
+    $$('.otp-list a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-h') === id); });
+  }
+  function setActive(idx, force) {
+    if (idx === activeIdx && !force) return;
+    activeIdx = idx;
+    var sid = idx >= 0 ? secs[idx].id : null;
+    tocLinks.forEach(function (a) {
+      var on = a.getAttribute('data-sid') === sid;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
+    var g = idx >= 0 ? grpOf(idx) : null;
+    if (g) { var gh = $('.grp-h', g); if (gh && gh.getAttribute('aria-expanded') === 'false') gh.setAttribute('aria-expanded', 'true'); }
+    revealActiveLink(false);
+    var crumbs = $('.crumbs'), crp = $('#cr-part'), crc = $('#cr-cur');
+    if (crumbs) crumbs.classList.toggle('top', !g);
+    if (crp && g) { crp.innerHTML = $('.grp-t', g).innerHTML; crp.setAttribute('href', $('a[data-sid]', g).getAttribute('href')); }
+    if (crc) crc.innerHTML = fullLabel(idx);
+    var ck = $('#ctx-k'), ct = $('#ctx-t');
+    if (ck) ck.textContent = isStage(idx) ? numOf(idx) + '/' + STAGES : '';
+    if (ct) ct.innerHTML = idx >= 0 ? labelOf(idx) : bi('overview');
+    setNav($('#cb-prev'), idx - 1); setNav($('#bb-prev'), idx - 1);
+    setNav($('#cb-next'), idx + 1); setNav($('#bb-next'), idx + 1);
+    var ba = $('#bb-arch'); if (ba) ba.classList.toggle('on', sid === 'arsitektur');
+    fillOtp($('#rail-list'), $('#rail-card'));
+    if (otpPop && !otpPop.hidden) { fillOtp($('#otp-list'), $('#otp-card')); var ot = $('#otp-t'); if (ot) ot.innerHTML = fullLabel(idx); }
+    if (!force && hashReady) {
+      try { history.replaceState(null, '', sid ? '#' + sid : location.href.split('#')[0]); } catch (e) { /* file: or sandbox */ }
+    }
+  }
+  var sl = $('.scrollline'), tt = $('#totop'), ticking = false;
+  function update() {
+    var h = document.documentElement.scrollHeight - window.innerHeight, p = h > 0 ? Math.min(1, window.scrollY / h) : 0;
+    if (sl) sl.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    if (tt) tt.classList.toggle('show', window.scrollY > 900);
+    setActive(computeActive());
+    updateH();
+  }
+  function schedule() { if (ticking) return; ticking = true; requestAnimationFrame(function () { ticking = false; update(); }); }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', function () { measure(); schedule(); });
+  if (tt) tt.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: REDUCE ? 'auto' : 'smooth' }); });
+
+  function go(id, o) {
+    var el = document.getElementById(id); if (!el) return;
+    o = o || {};
+    closePanels(false);
+    if (archFull && id !== 'arch-card') setFull(false);
+    var y = el.getBoundingClientRect().top, vh = window.innerHeight;
+    if (!REDUCE && !o.instant && Math.abs(y) > vh * 2.2) window.scrollBy(0, y - (y > 0 ? 1 : -1) * vh * 0.85);
+    el.scrollIntoView({ behavior: REDUCE || o.instant ? 'auto' : 'smooth', block: 'start' });
+    try { history.pushState(null, '', '#' + id); } catch (e) { /* ignore */ }
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+    focusEl(el);
+    if (o.flash) {
+      var f = el.matches('section.sec') ? ($('.sec-head', el) || el) : el;
+      f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash');
+      setTimeout(function () { f.classList.remove('flash'); }, 1900);
+    }
+  }
+  function step(d) {
+    var i = activeIdx < 0 ? (d > 0 ? 0 : -1) : activeIdx + d;
+    if (i < 0 || i >= secs.length) return;
+    go(secs[i].id);
+  }
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var px = e.target.closest && e.target.closest('[data-done-proxy]');
+    if (px) {
+      var bx = boxById[px.getAttribute('data-done-proxy')];
+      if (bx) { bx.checked = !bx.checked; bx.dispatchEvent(new Event('change', { bubbles: true })); }
+      return;
+    }
+    var gf = e.target.closest && e.target.closest('[data-goto-flow]');
+    if (gf) { pickFlow(+gf.getAttribute('data-goto-flow')); go('arch-card'); return; }
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var id = a.getAttribute('href').slice(1);
+    if (!id) return;
+    if (a.getAttribute('aria-disabled') === 'true') { e.preventDefault(); return; }
+    if (!document.getElementById(id)) return;
+    e.preventDefault();
+    go(id, { flash: /^img-/.test(id) || a.hasAttribute('data-flash') });
+  });
+
+  /* panels: contents drawer/sheet, on-this-stage popover, search */
+  function scrim(on) { body.classList.toggle('scrim-on', on); }
+  function expanded(btns, v) { btns.forEach(function (b) { if (b) b.setAttribute('aria-expanded', String(v)); }); }
+  function navOpen() { return body.classList.contains('nav-open'); }
+  function syncMenu() {
+    if (!menuBtn) return;
+    if (mqWide.matches) {
+      var off = body.classList.contains('sb-off');
+      menuBtn.setAttribute('aria-expanded', String(!off)); menuBtn.setAttribute('title', t(off ? 'showToc' : 'hideToc'));
+    } else { menuBtn.setAttribute('aria-expanded', String(navOpen())); menuBtn.setAttribute('title', t('showToc')); }
+  }
+  function openNav(trigger) {
+    closePop(false); closeSearch(false);
+    lastTrigger = trigger || null;
+    body.classList.add('nav-open', 'lock'); scrim(true);
+    if (sidebar) { sidebar.setAttribute('role', 'dialog'); sidebar.setAttribute('aria-modal', 'true'); }
+    expanded([menuBtn, bbToc], true);
+    requestAnimationFrame(function () {
+      revealActiveLink(true);
+      focusEl(activeIdx >= 0 ? linkOf[secs[activeIdx].id] : tocLinks[0]);
+    });
+  }
+  function closeNav(restore) {
+    if (!navOpen()) return;
+    body.classList.remove('nav-open', 'lock'); scrim(false);
+    if (sidebar) { sidebar.removeAttribute('role'); sidebar.removeAttribute('aria-modal'); }
+    expanded([menuBtn, bbToc], false); syncMenu();
+    if (restore) focusEl(lastTrigger);
+  }
+  function openPop(trigger) {
+    if (!otpPop) return;
+    closeNav(false); closeSearch(false);
+    lastTrigger = trigger || null;
+    var ot = $('#otp-t'); if (ot) ot.innerHTML = fullLabel(activeIdx);
+    otpPop.hidden = false;
+    fillOtp($('#otp-list'), $('#otp-card'));
+    body.classList.add('pop-open'); scrim(true);
+    if (mqCompact.matches) body.classList.add('lock');
+    expanded([ctxBtn, otpBtn], true);
+    focusEl($('#otp-list a') || $('.pop-x', otpPop));
+  }
+  function closePop(restore) {
+    if (!otpPop || otpPop.hidden) return;
+    otpPop.hidden = true; body.classList.remove('pop-open', 'lock'); scrim(false);
+    expanded([ctxBtn, otpBtn], false);
+    if (restore) focusEl(lastTrigger);
+  }
+  function closePanels(restore) { closeNav(restore); closePop(restore); closeSearch(restore); }
+  if (store.get('ws-arc-sb') === '1') body.classList.add('sb-off');
+  if (menuBtn) menuBtn.addEventListener('click', function () {
+    if (mqWide.matches) {
+      var off = body.classList.toggle('sb-off'); store.set('ws-arc-sb', off ? '1' : '0'); syncMenu(); measure(); schedule();
+    } else if (navOpen()) closeNav(true); else openNav(menuBtn);
+  });
+  if (bbToc) bbToc.addEventListener('click', function () { if (navOpen()) closeNav(true); else openNav(bbToc); });
+  var sbClose = $('#sb-close'); if (sbClose) sbClose.addEventListener('click', function () { closeNav(true); });
+  var scr = $('#scrim'); if (scr) scr.addEventListener('click', function () { closePanels(true); });
+  [ctxBtn, otpBtn].forEach(function (b) { if (b) b.addEventListener('click', function () { if (otpPop.hidden) openPop(b); else closePop(true); }); });
+  if (otpPop) $$('[data-close]', otpPop).forEach(function (b) { b.addEventListener('click', function () { closePop(true); }); });
+  $$('.grp-h').forEach(function (h) {
+    h.addEventListener('click', function () { h.setAttribute('aria-expanded', String(h.getAttribute('aria-expanded') !== 'true')); });
+  });
+  function swipeClose(handles, panel, axis, close, when) {
+    var x0 = null, y0 = 0, d = 0, lockAx = null;
+    handles.forEach(function (h) {
+      if (!h || !panel) return;
+      h.addEventListener('touchstart', function (e) {
+        if (!when()) return;
+        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; d = 0; lockAx = null;
+      }, { passive: true });
+      h.addEventListener('touchmove', function (e) {
+        if (x0 === null) return;
+        var dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+        if (!lockAx) { if (Math.abs(dx) > 10 || Math.abs(dy) > 10) lockAx = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'; else return; }
+        if (lockAx !== axis) return;
+        d = axis === 'y' ? Math.max(0, dy) : Math.min(0, dx);
+        panel.style.transition = 'none';
+        panel.style.transform = axis === 'y' ? 'translateY(' + d + 'px)' : 'translateX(' + d + 'px)';
+      }, { passive: true });
+      var end = function () {
+        if (x0 === null) return;
+        panel.style.transition = ''; panel.style.transform = '';
+        if (Math.abs(d) > 70) close(true);
+        x0 = null; d = 0; lockAx = null;
+      };
+      h.addEventListener('touchend', end); h.addEventListener('touchcancel', end);
+    });
+  }
+  if (sidebar) {
+    swipeClose([$('.sb-head', sidebar)], sidebar, 'y', closeNav, function () { return mqCompact.matches && navOpen(); });
+    swipeClose([sidebar], sidebar, 'x', closeNav, function () { return !mqCompact.matches && !mqWide.matches && navOpen(); });
+  }
+  if (otpPop) swipeClose([$('.pop-h', otpPop), $('.sheet-grip', otpPop)], otpPop, 'y', closePop, function () { return mqCompact.matches && !otpPop.hidden; });
+
+  /* search */
+  var sIndex = null, sItems = [], sSel = 0;
+  function norm(s) { s = String(s || ''); try { s = s.normalize('NFD'); } catch (e) { /* old engines */ } return s.replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function textIn(el, l) {
+    if (!el) return '';
+    var c = el.cloneNode(true);
+    $$('[data-l]', c).forEach(function (n) { if (n.getAttribute('data-l') !== l && n.parentNode) n.parentNode.removeChild(n); });
+    $$('svg,button', c).forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+    return c.textContent.replace(/\s+/g, ' ').trim();
+  }
+  function both(el) { return { id: textIn(el, 'id'), en: textIn(el, 'en') }; }
+  function buildIndex() {
+    var out = [];
+    secs.forEach(function (s, i) {
+      var a = linkOf[s.id], lab = both(a ? $('.tlb', a) : $('h2', s)), g = grpOf(i);
+      var pre = isStage(i) ? { id: 'Tahap ' + numOf(i) + ' · ', en: 'Stage ' + numOf(i) + ' · ' } : { id: '', en: '' };
+      var sl = { id: pre.id + lab.id, en: pre.en + lab.en };
+      out.push({ k: 'sec', id: s.id, i: i, t: sl, x: both($('.sec-head h2', s)), c: both(g ? $('.grp-t', g) : null) });
+      $$('h3', s).forEach(function (h) { out.push({ k: 'h', id: h.id, i: i, t: both(h), x: { id: '', en: '' }, c: sl }); });
+      $$('figure.shot', s).forEach(function (f) {
+        var cap = $('figcaption', f), tt2 = {}, full = both(cap), ref = ($('.ref', f) || {}).textContent || '';
+        ['id', 'en'].forEach(function (l) { var b = cap.querySelector('[data-l="' + l + '"] b') || cap.querySelector('b'); tt2[l] = b ? b.textContent.trim() : full[l]; });
+        out.push({ k: 'img', id: f.id, i: i, t: tt2, x: { id: full.id + ' ' + ref, en: full.en + ' ' + ref }, c: sl });
+      });
+      $$('.code', s).forEach(function (c) { out.push({ k: 'code', id: c.id, i: i, t: both($('.fn', c)), x: { id: '', en: '' }, c: sl }); });
+    });
+    out.forEach(function (o) {
+      o.n = { id: norm(o.t.id + ' ' + o.x.id), en: norm(o.t.en + ' ' + o.x.en) };
+      o.nt = { id: norm(o.t.id), en: norm(o.t.en) };
+    });
+    return out;
+  }
+  function hl(s, toks) {
+    var ns = norm(s);
+    if (ns.length !== s.length || !toks.length) return esc(s);
+    var m = [];
+    toks.forEach(function (tk) { var p = ns.indexOf(tk); while (p >= 0 && tk) { m.push([p, p + tk.length]); p = ns.indexOf(tk, p + tk.length); } });
+    if (!m.length) return esc(s);
+    m.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+    var out = '', last = 0;
+    m.forEach(function (r) {
+      if (r[1] <= last) return;
+      var a = Math.max(r[0], last);
+      out += esc(s.slice(last, a)) + '<mark>' + esc(s.slice(a, r[1])) + '</mark>';
+      last = r[1];
+    });
+    return out + esc(s.slice(last));
+  }
+  function runSearch() {
+    if (!sQ || !sRes) return;
+    if (!sIndex) sIndex = buildIndex();
+    var raw = sQ.value.trim(), toks = norm(raw).split(/\s+/).filter(Boolean), res;
+    if (!toks.length) res = sIndex.filter(function (o) { return o.k === 'sec'; });
+    else {
+      var W = { sec: 40, h: 28, img: 18, code: 14 }, r = [];
+      sIndex.forEach(function (o) {
+        var hay = o.n[lang], tt3 = o.nt[lang];
+        for (var j = 0; j < toks.length; j++) { if (hay.indexOf(toks[j]) < 0) return; }
+        var sc = W[o.k];
+        toks.forEach(function (tk) { var p = tt3.indexOf(tk); if (p === 0) sc += 14; else if (p > 0) sc += 7; });
+        r.push({ o: o, sc: sc });
+      });
+      r.sort(function (a, b) { return b.sc - a.sc || a.o.i - b.o.i; });
+      res = r.slice(0, 40).map(function (x) { return x.o; });
+    }
+    sItems = res; sSel = 0;
+    var K = t('kinds');
+    if (!sItems.length) {
+      sRes.innerHTML = '<p class="sr-empty">' + esc(fmt(t('noRes'), { q: raw })) + '</p>';
+      sQ.removeAttribute('aria-activedescendant'); return;
+    }
+    sRes.innerHTML = '<div class="sr-head">' + esc(toks.length ? fmt(t('found'), { n: sItems.length }) : t('jump')) + '</div>' + sItems.map(function (o, k) {
+      return '<a class="sr-item' + (k === 0 ? ' sel' : '') + '" id="sr-' + k + '" role="option" aria-selected="' + (k === 0) + '" href="#' + o.id + '" data-flash data-k="' + k + '">'
+        + '<span class="sr-kind k-' + o.k + '">' + esc(K[o.k]) + '</span><span class="sr-b"><span class="sr-t">' + hl(o.t[lang], toks) + '</span>'
+        + (o.c && o.c[lang] ? '<span class="sr-c">' + esc(o.c[lang]) + '</span>' : '') + '</span></a>';
+    }).join('');
+    sQ.setAttribute('aria-activedescendant', 'sr-0');
+  }
+  function selMove(d) {
+    if (!sItems.length) return;
+    sSel = (sSel + d + sItems.length) % sItems.length;
+    paintSel();
+    var el = $('#sr-' + sSel);
+    if (el) {
+      var r = el.getBoundingClientRect(), b = sRes.getBoundingClientRect();
+      if (r.top < b.top) sRes.scrollTop -= b.top - r.top + 6; else if (r.bottom > b.bottom) sRes.scrollTop += r.bottom - b.bottom + 6;
+    }
+  }
+  function paintSel() {
+    $$('.sr-item', sRes).forEach(function (el, k) { el.classList.toggle('sel', k === sSel); el.setAttribute('aria-selected', String(k === sSel)); });
+    sQ.setAttribute('aria-activedescendant', 'sr-' + sSel);
+  }
+  function openSearch(trigger) {
+    if (!sBox) return;
+    closeNav(false); closePop(false);
+    lastTrigger = trigger || document.activeElement;
+    sBox.hidden = false; body.classList.add('lock');
+    sQ.setAttribute('placeholder', t('searchPh'));
+    runSearch();
+    setTimeout(function () { try { sQ.focus(); sQ.select(); } catch (e) { /* ignore */ } }, 20);
+  }
+  function closeSearch(restore) {
+    if (!sBox || sBox.hidden) return;
+    sBox.hidden = true; body.classList.remove('lock');
+    if (restore) focusEl(lastTrigger);
+  }
+  if (sQ) {
+    sQ.addEventListener('input', runSearch);
+    sQ.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); selMove(1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); selMove(-1); }
+      else if (e.key === 'Enter') { e.preventDefault(); var o = sItems[sSel]; if (o) go(o.id, { flash: true }); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeSearch(true); }
+    });
+  }
+  if (sRes) sRes.addEventListener('mousemove', function (e) {
+    var it = e.target.closest && e.target.closest('.sr-item'); if (!it) return;
+    var k = +it.getAttribute('data-k'); if (k !== sSel) { sSel = k; paintSel(); }
+  });
+  if (sBox) {
+    sBox.addEventListener('mousedown', function (e) { if (e.target === sBox) closeSearch(true); });
+    $$('[data-close]', sBox).forEach(function (b) { b.addEventListener('click', function () { closeSearch(true); }); });
+  }
+  ['#search-open', '#sb-search'].forEach(function (s) { var b = $(s); if (b) b.addEventListener('click', function () { openSearch(b); }); });
+
+  /* keyboard */
+  document.addEventListener('keydown', function (e) {
+    var tg = e.target, tag = tg && tg.tagName ? tg.tagName.toLowerCase() : '';
+    var typing = tag === 'input' || tag === 'textarea' || tag === 'select' || (tg && tg.isContentEditable);
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+      e.preventDefault(); if (sBox && sBox.hidden) openSearch(); else closeSearch(true); return;
+    }
+    if (lb && lb.classList.contains('on')) return;
+    if (e.key === 'Escape') { if (archFull) { setFull(false); return; } closePanels(true); return; }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '/') { e.preventDefault(); openSearch(); }
+    else if (e.key === ']') { e.preventDefault(); step(1); }
+    else if (e.key === '[') { e.preventDefault(); step(-1); }
+  });
+
+  /* architecture full screen + pan hints */
+  function setFull(on) {
+    if (!archCard) return;
+    archFull = on;
+    archCard.classList.toggle('full', on);
+    body.classList.toggle('lock', on);
+    if (fullBtn) fullBtn.setAttribute('aria-pressed', String(on));
+    if (on) { closePanels(false); focusEl(fullBtn); }
+  }
+  if (fullBtn) fullBtn.addEventListener('click', function () { setFull(!archFull); });
+  $$('.stage-wrap').forEach(function (w) {
+    var sc = w.firstElementChild;
+    if (sc) sc.addEventListener('scroll', function () { w.classList.add('panned'); }, { passive: true, once: true });
+  });
+
+  function navLang() {
+    if (sQ) sQ.setAttribute('placeholder', t('searchPh'));
+    syncMenu();
+    if (activeIdx > -2) setActive(activeIdx, true);
+    if (sBox && !sBox.hidden) runSearch();
+  }
+  function onMq() {
+    if (mqWide.matches && navOpen()) closeNav(false);
+    measure(); syncMenu();
+    if (activeIdx > -2) setActive(activeIdx, true);
+    schedule();
+  }
+  [mqWide, mqCompact, mqRail].forEach(function (m) { if (m.addEventListener) m.addEventListener('change', onMq); else if (m.addListener) m.addListener(onMq); });
+  window.addEventListener('load', function () {
+    var h = location.hash.slice(1), el = h && document.getElementById(h);
+    if (el) el.scrollIntoView({ block: 'start' });
+    setTimeout(function () { hashReady = true; measure(); update(); }, 400);
+  });
+
+  /* ---------------- reveal ---------------- */
+  if (!REDUCE && 'IntersectionObserver' in window) {
+    var rio = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -6% 0px' });
+    $$('.brief, .glance .card, .journey .phase, .tl-item, .callout, figure.shot, .tbl, .code, .seq-card, details.more, .card.reveal').forEach(function (el) {
+      el.classList.add('rv'); rio.observe(el);
+    });
+  }
+
+  /* ---------------- architecture ---------------- */
+  var arch = $('#arch'), narr = $('#narr');
+  var FL = DATA.flows, WAF = DATA.waf, TOUR_MS = 7000, ORDER = [1, 2, 3, 4, 5, 6];
+  var state = { mode: 'all', flow: 0, pillar: null }, touring = false, tourIdx = 0, tourTimer = null, userTouched = false;
+  function applyArch() {
+    if (!arch) return;
+    arch.classList.toggle('focus', state.mode === 'flow');
+    arch.classList.toggle('lens', state.mode === 'waf');
+    var hlN = [], col = '#0b1f3a';
+    if (state.mode === 'flow') { hlN = FL[state.flow].nodes; col = FL[state.flow].color; }
+    if (state.mode === 'waf') { hlN = WAF[state.pillar].nodes; col = WAF[state.pillar].color; }
+    arch.style.setProperty('--hl', col);
+    $$('.flow', arch).forEach(function (g) { g.classList.toggle('on', state.mode === 'flow' && +g.getAttribute('data-flow') === state.flow); });
+    $$('.node', arch).forEach(function (g) { g.classList.toggle('hl', hlN.indexOf(g.getAttribute('data-node')) >= 0); });
+    $$('.waf-col', arch).forEach(function (g) { g.classList.toggle('on', state.mode === 'waf' && g.getAttribute('data-waf') === state.pillar); });
+    $$('[data-flowbtn]').forEach(function (b) {
+      var v = b.getAttribute('data-flowbtn');
+      b.setAttribute('aria-pressed', String((v === 'all' && state.mode === 'all') || (state.mode === 'flow' && +v === state.flow)));
+    });
+    $$('[data-wafbtn]').forEach(function (b) { b.setAttribute('aria-pressed', String(state.mode === 'waf' && b.getAttribute('data-wafbtn') === state.pillar)); });
+    refreshNarr();
+  }
+  function refreshNarr() {
+    if (!narr) return;
+    var d, badge, c;
+    if (state.mode === 'flow') { d = FL[state.flow]; badge = String(state.flow); c = d.color; }
+    else if (state.mode === 'waf') { d = WAF[state.pillar]; badge = d.short; c = d.color; }
+    else { d = DATA.all; badge = '1–6'; c = '#0B2340'; }
+    narr.style.setProperty('--c', c);
+    $('.badge', narr).textContent = badge;
+    $('h4', narr).innerHTML = d[lang].title;
+    $('p', narr).innerHTML = d[lang].text;
+    var a = $('.learn', narr);
+    if (d.learn) { a.href = d.learn; a.textContent = t('learn'); a.hidden = false; } else { a.hidden = true; }
+  }
+  function restartMeter() {
+    if (!narr) return;
+    narr.classList.remove('running'); void narr.offsetWidth;
+    narr.style.setProperty('--dur', TOUR_MS + 'ms');
+    if (touring) narr.classList.add('running');
+  }
+  function setTourBtn() { var b = $('#tourbtn'); if (b) b.setAttribute('aria-pressed', String(touring)); }
+  function tourStep() {
+    state.mode = 'flow'; state.flow = ORDER[tourIdx]; applyArch(); restartMeter();
+    clearTimeout(tourTimer);
+    tourTimer = setTimeout(function () {
+      tourIdx++;
+      if (tourIdx >= ORDER.length) { stopTour(true); return; }
+      tourStep();
+    }, TOUR_MS);
+  }
+  function startTour() { touring = true; tourIdx = 0; setTourBtn(); tourStep(); }
+  function stopTour(backToAll) {
+    touring = false; clearTimeout(tourTimer); if (narr) narr.classList.remove('running'); setTourBtn();
+    if (backToAll) { state.mode = 'all'; applyArch(); }
+  }
+  function pickFlow(n) { userTouched = true; stopTour(false); state.mode = n ? 'flow' : 'all'; state.flow = n || 0; applyArch(); }
+  function pickWaf(p) { userTouched = true; stopTour(false); state.mode = 'waf'; state.pillar = p; applyArch(); }
+  if (arch) {
+    $$('[data-flowbtn]').forEach(function (b) {
+      b.addEventListener('click', function () { var v = b.getAttribute('data-flowbtn'); pickFlow(v === 'all' ? 0 : +v); });
+    });
+    $$('[data-wafbtn]').forEach(function (b) { b.addEventListener('click', function () { pickWaf(b.getAttribute('data-wafbtn')); }); });
+    var tb = $('#tourbtn');
+    if (tb) tb.addEventListener('click', function () { userTouched = true; if (touring) stopTour(false); else startTour(); });
+    arch.addEventListener('click', function (e) {
+      var w = e.target.closest && e.target.closest('.waf-col');
+      if (w) { pickWaf(w.getAttribute('data-waf')); return; }
+      var bd = e.target.closest && e.target.closest('.bdg');
+      if (bd) pickFlow(+bd.getAttribute('data-flow'));
+    });
+    $$('.waf-col', arch).forEach(function (w) {
+      w.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickWaf(w.getAttribute('data-waf')); } });
+    });
+    if ('IntersectionObserver' in window) {
+      var aio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          var vis = e.isIntersecting;
+          try { if (vis) arch.unpauseAnimations(); else arch.pauseAnimations(); } catch (err) { /* SMIL not supported */ }
+          arch.classList.toggle('paused', !vis);
+          if (vis && e.intersectionRatio > 0.3 && !userTouched && !touring && !REDUCE) { userTouched = true; startTour(); }
+        });
+      }, { threshold: [0, 0.3] });
+      aio.observe(arch);
+    }
+    if (REDUCE) { try { arch.pauseAnimations(); } catch (err) { /* ignore */ } }
+    applyArch();
+  }
+  var hero = $('.hero-svg');
+  if (hero && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        try { if (e.isIntersecting && !REDUCE) hero.unpauseAnimations(); else hero.pauseAnimations(); } catch (err) { /* ignore */ }
+        hero.classList.toggle('paused', !e.isIntersecting);
+      });
+    }).observe(hero);
+  }
+
+  /* ---------------- onboarding sequence ---------------- */
+  var seq = $('#seq'), seqCap = $('#seq-cap'), msgs = seq ? $$('.msg', seq) : [], si = -1, sTimer = null;
+  function refreshSeqCap() {
+    if (!seqCap) return;
+    if (si < 0) { seqCap.innerHTML = t('seqIntro'); return; }
+    seqCap.innerHTML = '<b>' + (si + 1) + ' / ' + msgs.length + '</b> ' + DATA.seq[si][lang];
+  }
+  function seqShow(k) {
+    si = Math.max(-1, Math.min(k, msgs.length - 1));
+    msgs.forEach(function (m, j) { m.classList.toggle('shown', j <= si); m.classList.toggle('now', j === si); });
+    if (si >= 0 && !REDUCE) {
+      var run = msgs[si].querySelector('.run'), an = run && run.querySelector('animateMotion');
+      if (an && an.beginElement) {
+        run.setAttribute('opacity', '1');
+        try { an.beginElement(); } catch (e) { /* ignore */ }
+        setTimeout(function () { run.setAttribute('opacity', '0'); }, 1200);
+      }
+    }
+    refreshSeqCap();
+  }
+  function setSeqBtn() { var b = $('#seq-play'); if (b) b.setAttribute('aria-pressed', String(!!sTimer)); }
+  function seqStop() { clearInterval(sTimer); sTimer = null; setSeqBtn(); }
+  function seqPlay() {
+    seqStop();
+    var k = si >= msgs.length - 1 ? -1 : si;
+    if (k === -1) seqShow(-1);
+    sTimer = setInterval(function () {
+      k++;
+      if (k >= msgs.length) { seqStop(); return; }
+      seqShow(k);
+    }, 1500);
+    setSeqBtn();
+  }
+  if (seq) {
+    seq.classList.add('armed');
+    var sp = $('#seq-play'), sv = $('#seq-prev'), sn = $('#seq-next'), sr = $('#seq-reset');
+    if (sp) sp.addEventListener('click', function () { if (sTimer) seqStop(); else seqPlay(); });
+    if (sv) sv.addEventListener('click', function () { seqStop(); seqShow(si - 1); });
+    if (sn) sn.addEventListener('click', function () { seqStop(); seqShow(si + 1); });
+    if (sr) sr.addEventListener('click', function () { seqStop(); seqShow(-1); });
+    if (REDUCE) { seqShow(msgs.length - 1); }
+    else if ('IntersectionObserver' in window) {
+      var sio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting && e.intersectionRatio > 0.45 && si === -1 && !sTimer) { seqPlay(); sio.disconnect(); } });
+      }, { threshold: [0.45] });
+      sio.observe(seq);
+    }
+  }
+
+  measure(); syncMenu();
+  setLang(lang, false);
+  update();
+  window.__wsArc = { setLang: setLang, pickFlow: pickFlow, pickWaf: pickWaf, startTour: startTour, stopTour: stopTour, seqShow: seqShow, state: state,
+    go: go, openSearch: openSearch, openNav: openNav, closePanels: closePanels, setFull: setFull, active: function () { return activeIdx >= 0 ? secs[activeIdx].id : null; } };
+})();
+</script></body></html>
