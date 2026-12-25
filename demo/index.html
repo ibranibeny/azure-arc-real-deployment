@@ -109,19 +109,19 @@ padding:8px 8px;border-radius:9px;cursor:pointer;font:650 14px var(--font);color
 <p class="foot"><span data-l="id">Lab Azure Arc · konten dibuat dengan bantuan AI · timeline memakai waktu berjalan (T+), bukan tanggal.</span><span data-l="en">Azure Arc lab · content made with AI assistance · timelines use elapsed time (T+), not dates.</span></p>
 <script>
 (function(){
-var v=document.getElementById('v'),root=document.documentElement,btns=[].slice.call(document.querySelectorAll('.seek'));
+var v=document.getElementById('v'),root=document.documentElement,btns=[].slice.call(document.querySelectorAll('.seek')),now=document.getElementById('now');
 function setLang(l){var en=l==='en';root.classList.toggle('en',en);root.lang=en?'en':'id';document.title=root.getAttribute('data-title-'+(en?'en':'id'));
 [].forEach.call(document.querySelectorAll('.seg [data-lang]'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-lang')===(en?'en':'id')));});
 try{localStorage.setItem('ws-arc-lang',en?'en':'id');}catch(e){}paint();}
 [].forEach.call(document.querySelectorAll('.seg [data-lang]'),function(b){b.addEventListener('click',function(){setLang(b.getAttribute('data-lang'));});});
 setLang(root.classList.contains('en')?'en':'id');
-btns.forEach(function(b){b.addEventListener('click',function(){var t=parseFloat(b.getAttribute('data-t'));try{v.currentTime=t+0.05;}catch(e){}
+function seek(t){try{v.currentTime=t;}catch(e){}if(v.readyState<1){v.addEventListener('loadedmetadata',function h(){v.removeEventListener('loadedmetadata',h);try{v.currentTime=t;}catch(e){}});}}
+btns.forEach(function(b){b.addEventListener('click',function(){seek(parseFloat(b.getAttribute('data-t'))+0.05);
 var p=v.play();if(p&&p.catch)p.catch(function(){});if(window.innerWidth<1100)v.scrollIntoView({behavior:'smooth',block:'center'});});});
-var now=document.getElementById('now');
 function paint(){var t=v.currentTime||0,cur=null;btns.forEach(function(b){if(parseFloat(b.getAttribute('data-t'))<=t+0.2)cur=b;});
 btns.forEach(function(b){b.classList.toggle('on',b===cur);});
 var lbl=cur?cur.querySelector('.ct'):null,en=root.classList.contains('en');
-now.innerHTML=(en?'Now: ':'Sekarang: ')+'<b>'+(lbl?lbl.querySelector('[data-l="'+(en?'en':'id')+'"]').textContent:'')+'</b>';}
+if(now)now.innerHTML=(en?'Now: ':'Sekarang: ')+'<b>'+(lbl?lbl.querySelector('[data-l="'+(en?'en':'id')+'"]').textContent:'')+'</b>';}
 v.addEventListener('timeupdate',paint);v.addEventListener('seeked',paint);
 var cb=document.getElementById('ccbtn');
 function tr(){return v.textTracks&&v.textTracks[0];}
