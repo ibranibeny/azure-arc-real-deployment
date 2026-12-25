@@ -1,0 +1,88 @@
+AZURE ARC LIVE DEMO: NARRATION SCRIPT
+
+This is the narration heard in the video (AI voice: Azure AI Speech, MAI-Voice "Grant", educational style).
+Timing is elapsed time in the video (T+ minutes:seconds). Each block starts when its scene starts; the on-screen
+captions carry the same words.
+
+
+=== THE LAB  (T+ 00:00 to T+ 01:48) ===
+T+ 00:00  (16 s)  Welcome. This is a live demo of Azure Arc: servers, SQL Server and Kubernetes in an "on-premises" site in Indonesia Central, managed from Azure in Southeast Asia. Everything you see was captured live in the Azure portal.
+T+ 00:16  (8 s)  Chapter one. The lab. Two resource groups, two regions, one control plane.
+T+ 00:24  (10 s)  The architecture: an on-premises site simulated in Indonesia Central, managed from an Azure Arc control plane in Southeast Asia.
+T+ 00:34  (16 s)  On-premises: Windows Server 2025, Ubuntu 24.04, SQL Server 2022 and a three-node AKS cluster. No public IPs; admin through Bastion, egress through a NAT gateway.
+T+ 00:50  (10 s)  Control plane: each server, SQL instance and cluster becomes an Azure resource, wired to monitoring, policy and best-practice assessments.
+T+ 01:00  (11 s)  Six flows link the two sides, and the Arc agents only call out over HTTPS 443: no inbound ports, no VPN.
+T+ 01:12  (20 s)  Resource group ws-arc-demo-onprem in Indonesia Central: the three servers, the AKS cluster, Bastion and the NAT gateway. They are Azure VMs prepared the way Microsoft Learn's evaluation guide describes, so Arc manages them like on-prem servers.
+T+ 01:32  (17 s)  Resource group ws-arc-demo-cloud in Southeast Asia holds what Arc projects into Azure: the Arc-enabled servers, SQL Server instances and databases, the Kubernetes cluster, the Log Analytics workspace and data collection rules.
+
+=== ONBOARDING  (T+ 01:48 to T+ 03:04) ===
+T+ 01:48  (9 s)  Chapter two. Onboarding a server. The portal generates the script that connects a server to Azure Arc.
+T+ 01:57  (11 s)  Azure Arc, Machines, Onboard/Create, Onboard existing machines. The wizard builds an onboarding script for the servers you want to connect.
+T+ 02:08  (14 s)  Basics: the subscription (masked here), resource group ws-arc-demo-cloud and region Southeast Asia. The Arc resources can live in a different region from the servers themselves.
+T+ 02:22  (13 s)  Further down: a TPM-backed identity, automatic agent upgrade, and the connectivity method. This lab uses the public endpoint; a private endpoint is the production option when you need one.
+T+ 02:36  (15 s)  Management can switch on Azure Monitor Insights during onboarding. Physical location tags record where each server really lives: datacenter IDC-JKT-01, Jakarta, Indonesia.
+T+ 02:50  (14 s)  The result is a PowerShell script with the resource group and region built in; the subscription, tenant and correlation IDs are masked. We ran this on each server when we built the lab, so we stop here.
+
+=== OPERATIONS TEAM  (T+ 03:04 to T+ 08:01) ===
+T+ 03:04  (11 s)  Chapter three. What Arc gives the operations team: six capabilities. We will now see each one, live, on the Arc-enabled servers.
+T+ 03:15  (9 s)  Inventory. Live: the Arc machines list, one server's resource page and a Resource Graph query.
+T+ 03:23  (16 s)  Azure Arc, Machines, filtered to our lab: all three servers Connected, with agent version, operating system, and the Defender and monitoring extensions. Other projects in the same subscription are blurred.
+T+ 03:39  (16 s)  Open vm-win-01: an Arc-enabled server looks like any Azure resource. Status Connected, Windows Server 2025 Datacenter, agent version, and Azure benefits activated, all from the server's Arc resource.
+T+ 03:55  (27 s)  Resource Graph queries the whole estate in seconds. We type a KQL query live: every Arc machine, SQL Server instance and Kubernetes cluster in the control-plane resource group, with status and version.
+T+ 04:22  (11 s)  First run: the extensions show up too, because they are child resources of each machine. We change the type parsing to take the last segment...
+T+ 04:33  (12 s)  ...and run it again: one Kubernetes cluster, three servers and the SQL Server instances, all Connected. The same query covers every server you onboard later.
+T+ 04:45  (8 s)  Governance. Live: Machine Configuration and Azure Policy on the Ubuntu server.
+T+ 04:52  (12 s)  Governance on vm-ubu-01. Machine Configuration lists the assignments that audit OS settings as code, here the Azure Linux security baseline.
+T+ 05:04  (13 s)  Inside the baseline: 169 rules checked in the guest, 129 compliant and 40 to fix, each with the reason, for example the CIS PATH checks.
+T+ 05:17  (12 s)  Azure Policy at server level: 117 policies evaluated against this machine. The single non-compliant policy is the Linux baseline we just opened.
+T+ 05:29  (7 s)  Updates. Live: an update assessment on the Windows Server 2025 machine.
+T+ 05:36  (12 s)  Updates on vm-win-01, the Windows Server 2025 machine. Update Manager has no assessment from the last seven days, so we trigger one now.
+T+ 05:48  (6 s)  Check for updates runs a live assessment on the server through the Arc agent.
+T+ 05:53  (16 s)  About two minutes later the assessment is back: two updates, the Malicious Software Removal Tool and a security platform update. Patching for Windows and Linux is scheduled from here; Hotpatch can be enrolled for Windows Server 2025.
+T+ 06:09  (7 s)  Protection. Live: Microsoft Defender for Cloud on an Arc-enabled server.
+T+ 06:16  (13 s)  Microsoft Defender for Servers is on for this Arc server: 15 recommendations and no security alerts. Microsoft Sentinel can take the same signals; it is not deployed in this lab.
+T+ 06:29  (6 s)  Monitoring. Live: VM insights and a Log Analytics query.
+T+ 06:35  (13 s)  Monitoring on vm-ubu-01: the Azure Monitor Agent and data collection rules feed VM insights, with disk, CPU and memory performance from the "on-prem" server.
+T+ 06:48  (12 s)  The same data in Log Analytics: a KQL heartbeat query shows every server reporting about once a minute. Alerts on a missing heartbeat are built on exactly this table.
+T+ 07:01  (8 s)  Remote operations. Live: Run command on Linux, then Windows Admin Center on Windows.
+T+ 07:09  (9 s)  Run command sends a script to the server through the Arc agent: no RDP, no SSH session, no inbound port.
+T+ 07:18  (11 s)  We name it rc-health-check and type a short bash script: host name, uptime, disk space, and whether the three Arc agent services are active.
+T+ 07:29  (17 s)  Moments later the run command has succeeded: host vm-ubu-01, up 44 minutes, root disk 15% used, and all three Arc agent services active. Each run is kept as an Azure resource, so it can be audited.
+T+ 07:46  (15 s)  For Windows, Windows Admin Center opens from the portal through Arc, "without needing a VPN or other direct connection". SSH to Arc-enabled servers works the same way. We do not set it up in this lab.
+
+=== DBA TEAM  (T+ 08:01 to T+ 13:37) ===
+T+ 08:01  (17 s)  Chapter four. What Arc gives the DBA team: manage, secure and migrate SQL Server wherever it runs. All live on vm-sql-01, a SQL Server 2022 Enterprise instance.
+T+ 08:18  (11 s)  Manage. Live: the instance and its databases, performance, best practices for the instance and the database, availability groups and backups.
+T+ 08:29  (16 s)  SQL Server enabled by Azure Arc: the instance is its own Azure resource. SQL Server 2022 Enterprise, stand-alone, and the Azure extension for SQL Server uploading usage and metrics successfully.
+T+ 08:46  (10 s)  An inventory of every database: AdventureWorksLT2022 and the system databases, Online, with their earliest restore point.
+T+ 08:56  (9 s)  Performance Dashboard (preview): memory, CPU and storage counters collected by the Azure extension for SQL Server.
+T+ 09:05  (8 s)  Best practices assessment is enabled and runs weekly into the Log Analytics workspace. We open the latest results.
+T+ 09:14  (16 s)  409 checks: 376 passed, 3 high, 13 medium. The high ones are instant file initialization, lock pages in memory and tempdb placement, each listed with the affected server or database.
+T+ 09:30  (16 s)  The assessment covers every database too. Filtering the findings to AdventureWorksLT2022 lists its own recommendations: backups, index fragmentation, unused indexes, file placement and recovery model.
+T+ 09:46  (10 s)  Each finding opens with its check ID, description and a help link. FullBackup: this database has no full backup newer than seven days.
+T+ 09:56  (10 s)  UnusedIndex: IX_Address_StateProvince on SalesLT.Address is never used for reads, yet every write still pays to maintain it.
+T+ 10:07  (11 s)  Availability groups and failover cluster instances appear here when they exist. Our lab instance is stand-alone, so the list is empty.
+T+ 10:17  (10 s)  Backups (preview): automated backups and point-in-time restore, per instance or per database. They are not scheduled in this lab.
+T+ 10:27  (9 s)  Secure. Live: Defender for SQL, Microsoft Entra ID and Purview, and Extended Security Updates.
+T+ 10:36  (14 s)  Microsoft Defender for SQL servers on machines is on and the instance is protected. Vulnerability assessment found 18 issues in its databases; threat alerts would appear alongside.
+T+ 10:50  (17 s)  Microsoft Entra ID and Purview: Entra authentication for SQL Server 2022 and later, with a managed identity and an Entra admin (none set in this lab). Microsoft Purview governance is configured from the same page.
+T+ 11:07  (14 s)  Extended Security Updates are a subscription setting on the instance. It shows N/A for this SQL Server 2022 instance; out-of-support versions can subscribe to ESU here.
+T+ 11:21  (10 s)  Migrate. Live: a fresh migration assessment, its readiness findings, the recommended SKU and the client connection summary.
+T+ 11:31  (13 s)  Database migration: assess the source instance, select a target, migrate the data. The same journey can start a near-zero-downtime migration to SQL Managed Instance.
+T+ 11:43  (8 s)  This instance had no migration assessment yet, so we run one live.
+T+ 11:51  (19 s)  A few minutes later: ready to migrate. The recommended target is Azure SQL Database Hyperscale with 2 vCores, about $296 a month at pay-as-you-go, compared side by side with SQL Managed Instance and SQL Server on Azure VMs.
+T+ 12:10  (17 s)  Inside the assessment, Source properties is the input: SQL Server 2022 Enterprise with core-based licensing, in mainstream support, 4 vCores and 24 MB of data, plus IOPS and throughput per disk.
+T+ 12:27  (13 s)  User databases shows each database measured: AdventureWorksLT2022 is 24 MB, uses a hundredth of a vCore and runs at compatibility level 160.
+T+ 12:40  (13 s)  Back in the comparison, View warning opens the full result for Azure SQL Database: the instance and its database are ready, with one instance-level warning and no blocking issues.
+T+ 12:53  (15 s)  The warning: database users mapped to Windows authentication are not supported in Azure SQL Database. Federate Active Directory with Microsoft Entra ID, or choose SQL Server on an Azure VM instead.
+T+ 13:08  (20 s)  SKU Recommendation sizes the target from the measured workload: Hyperscale, provisioned, Gen5, 2 vCores and 10 GB of storage, at $294.16 compute plus $1.56 storage a month.
+T+ 13:28  (8 s)  Client connection summary: which hosts and programs connect to which databases, the list you need before any cutover.
+
+=== KUBERNETES  (T+ 13:37 to T+ 14:07) ===
+T+ 13:37  (9 s)  Chapter five. Arc-enabled Kubernetes. The AKS cluster from the "on-prem" site, connected to Azure.
+T+ 13:46  (21 s)  The three-node cluster from the on-prem site is connected as arck8s-onprem-01: Kubernetes 1.36.6, agent 1.39.6, with workloads, namespaces and configuration visible from Azure. No extensions are installed in this lab.
+
+=== WRAP-UP  (T+ 14:07 to T+ 14:22) ===
+T+ 14:07  (15 s)  That is the tour: six capabilities for the operations team; manage, secure and migrate for the DBA team; and the Arc-enabled Kubernetes cluster. The workshop guide has every step, with real screenshots.
+
+Total running time: 14:22

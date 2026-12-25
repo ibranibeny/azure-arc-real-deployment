@@ -1,4 +1,6 @@
-tsMetrics | where TimeGenerated &gt; ago(30m) and Namespace == 'Processor' and Name == 'UtilizationPercentage' | summarize AvgCpuPct=round(avg(Val),1), Samples=count() by Computer | order by Computer asc"
+
+q "Heartbeat | where TimeGenerated &gt; ago(30m) | summarize LastSeen=format_datetime(max(TimeGenerated),'HH:mm:ss') by Computer, OSType, Category | order by Computer asc"
+q "InsightsMetrics | where TimeGenerated &gt; ago(30m) and Namespace == 'Processor' and Name == 'UtilizationPercentage' | summarize AvgCpuPct=round(avg(Val),1), Samples=count() by Computer | order by Computer asc"
 <span class="tk">echo</span> "== [3/4] Counter SQL (dcr-arc-sql-perf) + Event/Syslog (dcr-arc-os-logs)"
 q "Perf | where TimeGenerated &gt; ago(30m) and ObjectName startswith 'SQLServer' | summarize Avg=round(avg(CounterValue),1) by Counter=strcat(ObjectName,' / ',CounterName) | order by Counter asc"
 q "union (Event | project Computer, Type='Event', Level=EventLevelName), (Syslog | project Computer, Type='Syslog', Level=SeverityLevel) | where isnotempty(Computer) | summarize Rows=count() by Computer, Type, Level | order by Computer asc"

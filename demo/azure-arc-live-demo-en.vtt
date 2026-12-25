@@ -1,0 +1,857 @@
+WEBVTT
+
+1
+00:00:00.450 --> 00:00:00.988
+Welcome.
+
+2
+00:00:01.008 --> 00:00:04.687
+This is a live demo of Azure
+Arc: servers, SQL Server
+
+3
+00:00:04.707 --> 00:00:08.944
+and Kubernetes in an "on-premises"
+site in Indonesia Central,
+
+4
+00:00:08.964 --> 00:00:11.527
+managed from Azure in Southeast Asia.
+
+5
+00:00:11.547 --> 00:00:15.774
+Everything you see was captured
+live in the Azure portal.
+
+6
+00:00:16.724 --> 00:00:23.697
+Chapter one. The lab. Two resource
+groups, two regions, one control plane.
+
+7
+00:00:24.647 --> 00:00:29.253
+The architecture: an on-premises
+site simulated in Indonesia Central,
+
+8
+00:00:29.273 --> 00:00:33.412
+managed from an Azure Arc
+control plane in Southeast Asia.
+
+9
+00:00:34.362 --> 00:00:38.738
+On-premises: Windows
+Server 2025, Ubuntu 24.04,
+
+10
+00:00:38.758 --> 00:00:42.956
+SQL Server 2022 and a
+three-node AKS cluster.
+
+11
+00:00:42.976 --> 00:00:49.238
+No public IPs; admin through Bastion,
+egress through a NAT gateway.
+
+12
+00:00:50.188 --> 00:00:55.493
+Control plane: each server, SQL instance
+and cluster becomes an Azure resource,
+
+13
+00:00:55.513 --> 00:00:59.672
+wired to monitoring, policy
+and best-practice assessments.
+
+14
+00:01:00.622 --> 00:01:03.274
+Six flows link the two sides,
+
+15
+00:01:03.294 --> 00:01:11.099
+and the Arc agents only call out over
+HTTPS 443: no inbound ports, no VPN.
+
+16
+00:01:12.049 --> 00:01:16.389
+Resource group ws-arc-demo-onprem
+in Indonesia Central:
+
+17
+00:01:16.409 --> 00:01:21.436
+the three servers, the AKS cluster,
+Bastion and the NAT gateway.
+
+18
+00:01:21.456 --> 00:01:27.632
+They are Azure VMs prepared the way
+Microsoft Learn's evaluation guide describes,
+
+19
+00:01:27.652 --> 00:01:31.038
+so Arc manages them like on-prem servers.
+
+20
+00:01:31.987 --> 00:01:35.186
+Resource group
+ws-arc-demo-cloud in Southeast
+
+21
+00:01:35.206 --> 00:01:37.985
+Asia holds what Arc projects into Azure:
+
+22
+00:01:38.005 --> 00:01:39.664
+the Arc-enabled servers,
+
+23
+00:01:39.684 --> 00:01:43.792
+SQL Server instances and
+databases, the Kubernetes cluster,
+
+24
+00:01:43.812 --> 00:01:47.840
+the Log Analytics workspace
+and data collection rules.
+
+25
+00:01:48.790 --> 00:01:51.254
+Chapter two. Onboarding a server.
+
+26
+00:01:51.274 --> 00:01:56.642
+The portal generates the script that
+connects a server to Azure Arc.
+
+27
+00:01:57.592 --> 00:02:02.053
+Azure Arc, Machines, Onboard/Create,
+Onboard existing machines.
+
+28
+00:02:02.073 --> 00:02:07.573
+The wizard builds an onboarding script
+for the servers you want to connect.
+
+29
+00:02:08.523 --> 00:02:11.365
+Basics: the subscription (masked here),
+
+30
+00:02:11.385 --> 00:02:15.767
+resource group ws-arc-demo-cloud
+and region Southeast Asia.
+
+31
+00:02:15.787 --> 00:02:21.687
+The Arc resources can live in a different
+region from the servers themselves.
+
+32
+00:02:22.637 --> 00:02:25.099
+Further down: a TPM-backed identity,
+
+33
+00:02:25.119 --> 00:02:28.560
+automatic agent upgrade,
+and the connectivity method.
+
+34
+00:02:28.580 --> 00:02:30.780
+This lab uses the public endpoint;
+
+35
+00:02:30.800 --> 00:02:35.098
+a private endpoint is the production
+option when you need one.
+
+36
+00:02:36.048 --> 00:02:40.930
+Management can switch on Azure
+Monitor Insights during onboarding.
+
+37
+00:02:40.950 --> 00:02:45.460
+Physical location tags record
+where each server really lives:
+
+38
+00:02:45.480 --> 00:02:49.740
+datacenter IDC-JKT-01, Jakarta, Indonesia.
+
+39
+00:02:50.690 --> 00:02:54.201
+The result is a PowerShell
+script with the resource group
+
+40
+00:02:54.221 --> 00:02:58.969
+and region built in; the subscription,
+tenant and correlation IDs are masked.
+
+41
+00:02:58.989 --> 00:03:03.327
+We ran this on each server when we
+built the lab, so we stop here.
+
+42
+00:03:04.277 --> 00:03:09.330
+Chapter three. What Arc gives the
+operations team: six capabilities.
+
+43
+00:03:09.350 --> 00:03:14.001
+We will now see each one, live,
+on the Arc-enabled servers.
+
+44
+00:03:14.951 --> 00:03:15.756
+Inventory.
+
+45
+00:03:15.776 --> 00:03:22.868
+Live: the Arc machines list, one server's
+resource page and a Resource Graph query.
+
+46
+00:03:23.818 --> 00:03:28.759
+Azure Arc, Machines, filtered to our
+lab: all three servers Connected,
+
+47
+00:03:28.779 --> 00:03:34.499
+with agent version, operating system, and
+the Defender and monitoring extensions.
+
+48
+00:03:34.519 --> 00:03:38.454
+Other projects in the same
+subscription are blurred.
+
+49
+00:03:39.404 --> 00:03:44.874
+Open vm-win-01: an Arc-enabled server
+looks like any Azure resource.
+
+50
+00:03:44.894 --> 00:03:49.558
+Status Connected, Windows Server
+2025 Datacenter, agent version,
+
+51
+00:03:49.578 --> 00:03:54.585
+and Azure benefits activated, all
+from the server's Arc resource.
+
+52
+00:03:55.535 --> 00:03:59.027
+Resource Graph queries the
+whole estate in seconds.
+
+53
+00:03:59.047 --> 00:04:03.573
+We type a KQL query live: every
+Arc machine, SQL Server instance
+
+54
+00:04:03.593 --> 00:04:09.627
+and Kubernetes cluster in the control-plane
+resource group, with status and version.
+
+55
+00:04:22.660 --> 00:04:25.228
+First run: the extensions show up too,
+
+56
+00:04:25.248 --> 00:04:28.565
+because they are child
+resources of each machine.
+
+57
+00:04:28.585 --> 00:04:32.513
+We change the type parsing
+to take the last segment...
+
+58
+00:04:33.463 --> 00:04:37.413
+...and run it again: one
+Kubernetes cluster, three servers
+
+59
+00:04:37.433 --> 00:04:40.425
+and the SQL Server
+instances, all Connected.
+
+60
+00:04:40.445 --> 00:04:44.323
+The same query covers every
+server you onboard later.
+
+61
+00:04:45.273 --> 00:04:51.846
+Governance. Live: Machine Configuration
+and Azure Policy on the Ubuntu server.
+
+62
+00:04:52.796 --> 00:04:54.993
+Governance on vm-ubu-01.
+
+63
+00:04:55.013 --> 00:05:00.357
+Machine Configuration lists the
+assignments that audit OS settings as code,
+
+64
+00:05:00.377 --> 00:05:03.416
+here the Azure Linux security baseline.
+
+65
+00:05:04.366 --> 00:05:09.951
+Inside the baseline: 169 rules
+checked in the guest, 129 compliant
+
+66
+00:05:09.971 --> 00:05:16.251
+and 40 to fix, each with the reason,
+for example the CIS PATH checks.
+
+67
+00:05:17.201 --> 00:05:22.729
+Azure Policy at server level: 117
+policies evaluated against this machine.
+
+68
+00:05:22.749 --> 00:05:28.173
+The single non-compliant policy is
+the Linux baseline we just opened.
+
+69
+00:05:29.123 --> 00:05:35.392
+Updates. Live: an update assessment
+on the Windows Server 2025 machine.
+
+70
+00:05:36.342 --> 00:05:40.845
+Updates on vm-win-01, the
+Windows Server 2025 machine.
+
+71
+00:05:40.865 --> 00:05:47.122
+Update Manager has no assessment from the
+last seven days, so we trigger one now.
+
+72
+00:05:48.072 --> 00:05:52.693
+Check for updates runs a live assessment
+on the server through the Arc agent.
+
+73
+00:05:53.643 --> 00:05:57.371
+About two minutes later the
+assessment is back: two updates,
+
+74
+00:05:57.391 --> 00:06:01.558
+the Malicious Software Removal Tool
+and a security platform update.
+
+75
+00:06:01.578 --> 00:06:04.932
+Patching for Windows and
+Linux is scheduled from here;
+
+76
+00:06:04.952 --> 00:06:08.263
+Hotpatch can be enrolled
+for Windows Server 2025.
+
+77
+00:06:09.213 --> 00:06:15.338
+Protection. Live: Microsoft Defender
+for Cloud on an Arc-enabled server.
+
+78
+00:06:16.288 --> 00:06:20.087
+Microsoft Defender for Servers
+is on for this Arc server:
+
+79
+00:06:20.107 --> 00:06:22.902
+15 recommendations and no security alerts.
+
+80
+00:06:22.922 --> 00:06:28.332
+Microsoft Sentinel can take the same
+signals; it is not deployed in this lab.
+
+81
+00:06:29.282 --> 00:06:34.767
+Monitoring. Live: VM insights
+and a Log Analytics query.
+
+82
+00:06:35.717 --> 00:06:39.766
+Monitoring on vm-ubu-01:
+the Azure Monitor Agent
+
+83
+00:06:39.786 --> 00:06:42.948
+and data collection
+rules feed VM insights,
+
+84
+00:06:42.968 --> 00:06:47.953
+with disk, CPU and memory performance
+from the "on-prem" server.
+
+85
+00:06:48.903 --> 00:06:50.960
+The same data in Log Analytics:
+
+86
+00:06:50.980 --> 00:06:55.851
+a KQL heartbeat query shows every
+server reporting about once a minute.
+
+87
+00:06:55.871 --> 00:07:00.276
+Alerts on a missing heartbeat
+are built on exactly this table.
+
+88
+00:07:01.226 --> 00:07:08.534
+Remote operations. Live: Run command on
+Linux, then Windows Admin Center on Windows.
+
+89
+00:07:09.484 --> 00:07:14.134
+Run command sends a script to
+the server through the Arc agent:
+
+90
+00:07:14.154 --> 00:07:17.369
+no RDP, no SSH session, no inbound port.
+
+91
+00:07:18.319 --> 00:07:22.799
+We name it rc-health-check and type
+a short bash script: host name,
+
+92
+00:07:22.819 --> 00:07:27.835
+uptime, disk space, and whether the
+three Arc agent services are active.
+
+93
+00:07:29.433 --> 00:07:35.798
+Moments later the run command has
+succeeded: host vm-ubu-01, up 44 minutes,
+
+94
+00:07:35.818 --> 00:07:40.471
+root disk 15% used, and all
+three Arc agent services active.
+
+95
+00:07:40.491 --> 00:07:45.413
+Each run is kept as an Azure
+resource, so it can be audited.
+
+96
+00:07:46.363 --> 00:07:51.155
+For Windows, Windows Admin Center
+opens from the portal through Arc,
+
+97
+00:07:51.175 --> 00:07:54.763
+"without needing a VPN or
+other direct connection".
+
+98
+00:07:54.783 --> 00:07:58.018
+SSH to Arc-enabled servers
+works the same way.
+
+99
+00:07:58.038 --> 00:08:00.552
+We do not set it up in this lab.
+
+100
+00:08:01.502 --> 00:08:02.687
+Chapter four.
+
+101
+00:08:02.707 --> 00:08:10.659
+What Arc gives the DBA team: manage, secure
+and migrate SQL Server wherever it runs.
+
+102
+00:08:10.679 --> 00:08:17.418
+All live on vm-sql-01, a SQL
+Server 2022 Enterprise instance.
+
+103
+00:08:18.368 --> 00:08:18.854
+Manage.
+
+104
+00:08:18.874 --> 00:08:24.783
+Live: the instance and its databases,
+performance, best practices for the instance
+
+105
+00:08:24.803 --> 00:08:28.669
+and the database, availability
+groups and backups.
+
+106
+00:08:29.619 --> 00:08:35.306
+SQL Server enabled by Azure Arc: the
+instance is its own Azure resource.
+
+107
+00:08:35.326 --> 00:08:38.476
+SQL Server 2022 Enterprise, stand-alone,
+
+108
+00:08:38.496 --> 00:08:45.087
+and the Azure extension for SQL Server
+uploading usage and metrics successfully.
+
+109
+00:08:46.037 --> 00:08:50.209
+An inventory of every
+database: AdventureWorksLT2022
+
+110
+00:08:50.229 --> 00:08:55.570
+and the system databases, Online,
+with their earliest restore point.
+
+111
+00:08:56.520 --> 00:08:59.572
+Performance Dashboard
+(preview): memory, CPU
+
+112
+00:08:59.592 --> 00:09:04.660
+and storage counters collected by
+the Azure extension for SQL Server.
+
+113
+00:09:05.610 --> 00:09:07.932
+Best practices assessment is enabled
+
+114
+00:09:07.952 --> 00:09:11.119
+and runs weekly into the
+Log Analytics workspace.
+
+115
+00:09:11.139 --> 00:09:13.145
+We open the latest results.
+
+116
+00:09:14.095 --> 00:09:17.615
+409 checks: 376 passed, 3 high, 13 medium.
+
+117
+00:09:17.635 --> 00:09:23.261
+The high ones are instant file
+initialization, lock pages in memory
+
+118
+00:09:23.281 --> 00:09:29.515
+and tempdb placement, each listed
+with the affected server or database.
+
+119
+00:09:30.465 --> 00:09:33.453
+The assessment covers every database too.
+
+120
+00:09:33.473 --> 00:09:39.395
+Filtering the findings to AdventureWorksLT2022
+lists its own recommendations:
+
+121
+00:09:39.415 --> 00:09:45.534
+backups, index fragmentation, unused
+indexes, file placement and recovery model.
+
+122
+00:09:46.484 --> 00:09:50.918
+Each finding opens with its check
+ID, description and a help link.
+
+123
+00:09:50.938 --> 00:09:55.776
+FullBackup: this database has no
+full backup newer than seven days.
+
+124
+00:09:56.726 --> 00:10:02.971
+UnusedIndex: IX_Address_StateProvince on
+SalesLT.Address is never used for reads,
+
+125
+00:10:02.991 --> 00:10:06.165
+yet every write still pays to maintain it.
+
+126
+00:10:07.115 --> 00:10:12.713
+Availability groups and failover cluster
+instances appear here when they exist.
+
+127
+00:10:12.733 --> 00:10:16.823
+Our lab instance is stand-alone,
+so the list is empty.
+
+128
+00:10:17.773 --> 00:10:20.271
+Backups (preview): automated backups
+
+129
+00:10:20.291 --> 00:10:24.188
+and point-in-time restore,
+per instance or per database.
+
+130
+00:10:24.208 --> 00:10:26.906
+They are not scheduled in this lab.
+
+131
+00:10:27.856 --> 00:10:28.425
+Secure.
+
+132
+00:10:28.445 --> 00:10:31.962
+Live: Defender for SQL, Microsoft Entra ID
+
+133
+00:10:31.982 --> 00:10:35.852
+and Purview, and Extended
+Security Updates.
+
+134
+00:10:36.802 --> 00:10:42.655
+Microsoft Defender for SQL servers on
+machines is on and the instance is protected.
+
+135
+00:10:42.675 --> 00:10:46.759
+Vulnerability assessment found
+18 issues in its databases;
+
+136
+00:10:46.779 --> 00:10:49.647
+threat alerts would appear alongside.
+
+137
+00:10:50.597 --> 00:10:55.895
+Microsoft Entra ID and Purview: Entra
+authentication for SQL Server 2022
+
+138
+00:10:55.915 --> 00:11:01.583
+and later, with a managed identity and
+an Entra admin (none set in this lab).
+
+139
+00:11:01.603 --> 00:11:06.433
+Microsoft Purview governance is
+configured from the same page.
+
+140
+00:11:07.383 --> 00:11:12.738
+Extended Security Updates are a
+subscription setting on the instance.
+
+141
+00:11:12.758 --> 00:11:16.399
+It shows N/A for this
+SQL Server 2022 instance;
+
+142
+00:11:16.419 --> 00:11:20.564
+out-of-support versions
+can subscribe to ESU here.
+
+143
+00:11:21.514 --> 00:11:22.054
+Migrate.
+
+144
+00:11:22.074 --> 00:11:26.187
+Live: a fresh migration
+assessment, its readiness findings,
+
+145
+00:11:26.207 --> 00:11:30.310
+the recommended SKU and the
+client connection summary.
+
+146
+00:11:31.260 --> 00:11:36.914
+Database migration: assess the source
+instance, select a target, migrate the data.
+
+147
+00:11:36.934 --> 00:11:42.857
+The same journey can start a near-zero-downtime
+migration to SQL Managed Instance.
+
+148
+00:11:43.807 --> 00:11:48.971
+This instance had no migration
+assessment yet, so we run one live.
+
+149
+00:11:51.490 --> 00:11:54.551
+A few minutes later: ready to migrate.
+
+150
+00:11:54.571 --> 00:11:59.012
+The recommended target is
+Azure SQL Database Hyperscale
+
+151
+00:11:59.032 --> 00:12:03.229
+with 2 vCores, about $296
+a month at pay-as-you-go,
+
+152
+00:12:03.249 --> 00:12:09.662
+compared side by side with SQL Managed
+Instance and SQL Server on Azure VMs.
+
+153
+00:12:10.612 --> 00:12:14.842
+Inside the assessment, Source
+properties is the input:
+
+154
+00:12:14.862 --> 00:12:19.013
+SQL Server 2022 Enterprise
+with core-based licensing,
+
+155
+00:12:19.033 --> 00:12:23.027
+in mainstream support, 4
+vCores and 24 MB of data,
+
+156
+00:12:23.047 --> 00:12:26.209
+plus IOPS and throughput per disk.
+
+157
+00:12:27.159 --> 00:12:33.864
+User databases shows each database
+measured: AdventureWorksLT2022 is 24 MB,
+
+158
+00:12:33.884 --> 00:12:39.667
+uses a hundredth of a vCore and
+runs at compatibility level 160.
+
+159
+00:12:40.617 --> 00:12:42.090
+Back in the comparison,
+
+160
+00:12:42.110 --> 00:12:46.699
+View warning opens the full result
+for Azure SQL Database: the instance
+
+161
+00:12:46.719 --> 00:12:52.358
+and its database are ready, with one
+instance-level warning and no blocking issues.
+
+162
+00:12:53.308 --> 00:12:55.742
+The warning: database users mapped
+
+163
+00:12:55.762 --> 00:13:00.505
+to Windows authentication are not
+supported in Azure SQL Database.
+
+164
+00:13:00.525 --> 00:13:04.114
+Federate Active Directory
+with Microsoft Entra ID,
+
+165
+00:13:04.134 --> 00:13:07.560
+or choose SQL Server on
+an Azure VM instead.
+
+166
+00:13:08.510 --> 00:13:15.505
+SKU Recommendation sizes the
+target from the measured workload:
+
+167
+00:13:15.525 --> 00:13:18.136
+Hyperscale, provisioned,
+
+168
+00:13:18.156 --> 00:13:27.723
+Gen5, 2 vCores and 10 GB of storage, at
+$294.16 compute plus $1.56 storage a month.
+
+169
+00:13:28.673 --> 00:13:32.357
+Client connection summary:
+which hosts and programs connect
+
+170
+00:13:32.377 --> 00:13:36.205
+to which databases, the list
+you need before any cutover.
+
+171
+00:13:37.155 --> 00:13:40.162
+Chapter five. Arc-enabled Kubernetes.
+
+172
+00:13:40.182 --> 00:13:45.504
+The AKS cluster from the "on-prem"
+site, connected to Azure.
+
+173
+00:13:46.454 --> 00:13:50.155
+The three-node cluster
+from the on-prem site is
+
+174
+00:13:50.175 --> 00:13:56.094
+connected as arck8s-onprem-01:
+Kubernetes 1.36.6,
+
+175
+00:13:56.114 --> 00:14:03.221
+agent 1.39.6, with workloads, namespaces
+and configuration visible from Azure.
+
+176
+00:14:03.241 --> 00:14:06.658
+No extensions are installed in this lab.
+
+177
+00:14:07.608 --> 00:14:12.583
+That is the tour: six capabilities for
+the operations team; manage, secure
+
+178
+00:14:12.603 --> 00:14:17.375
+and migrate for the DBA team; and
+the Arc-enabled Kubernetes cluster.
+
+179
+00:14:17.395 --> 00:14:21.493
+The workshop guide has every
+step, with real screenshots.
+
