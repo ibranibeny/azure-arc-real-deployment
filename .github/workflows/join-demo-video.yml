@@ -1,0 +1,49 @@
+# Joins the live demo video from the small parts uploaded to the 'upload' branch (each upload commit is size-limited)
+# and commits the single MP4 to main, where GitHub Pages serves it under /demo/.
+name: Join live demo video
+on:
+  push:
+    branches: [upload]
+    paths: ['demo-upload/manifest.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: join-demo-video
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: upload
+          path: up
+      - name: Join and verify the parts
+        run: |
+          python3 - <<'PY'
+          import glob, hashlib, json
+          m = json.load(open('up/demo-upload/manifest.json'))
+          parts = sorted(glob.glob('up/demo-upload/part.*'))
+          assert len(parts) == m['parts'], f"{len(parts)} parts on the branch, manifest says {m['parts']}"
+          data = b''.join(open(p, 'rb').read() for p in parts)
+          assert len(data) == m['bytes'], 'size mismatch'
+          assert hashlib.sha256(data).hexdigest() == m['sha256'], 'checksum mismatch'
+          open('/tmp/joined.bin', 'wb').write(data)
+          print('joined', m['name'], len(data), 'bytes')
+          PY
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Commit the video to main
+        run: |
+          NAME=$(python3 -c "import json;print(json.load(open('up/demo-upload/manifest.json'))['name'])")
+          mkdir -p site/demo
+          cp /tmp/joined.bin "site/demo/$NAME"
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add demo
+          git diff --cached --quiet && echo "No change" && exit 0
+          git commit -q -m "Live demo video: join the uploaded parts"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && break; sleep 5; done
